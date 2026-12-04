@@ -29,8 +29,7 @@ void Discord_Error(int errorCode, const char* message) {
     AppendToCrashLog("[DISCORD]: Error (" + std::to_string(errorCode) + "): " + std::string(message));
 }
 
-// swap for your own app id from discord.com/developers so the card says crmnl-stremio
-static constexpr const char* kDiscordAppId = "1361448446862692492";
+static constexpr const char* kDiscordAppId = "1578538038689136680";
 static constexpr const char* kCrmnlLogo = "https://raw.githubusercontent.com/szka0x8/crmnl-stremio/webview-windows/images/crmnl-discord.png";
 static constexpr const char* kCrmnlName = "crmnl-stremio";
 static constexpr const char* kCrmnlRepo = "https://github.com/szka0x8/crmnl-stremio";

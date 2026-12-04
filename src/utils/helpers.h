@@ -19,7 +19,6 @@ bool DirectoryExists(const std::wstring& dirPath);
 bool IsDuplicateProcessRunning(const std::vector<std::wstring>& targetProcesses);
 bool isSubtitle(const std::wstring& filePath);
 bool URLContainsAny(const std::wstring& url);
-bool FetchAndParseWhitelist();
 void ScaleWithDPI();
 bool ReadFileUtf8(const std::wstring& path, std::string& out);
 std::string Base64Encode(const std::string& in);

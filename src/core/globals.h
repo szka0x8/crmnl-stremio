@@ -48,7 +48,6 @@ extern HHOOK     g_hMouseHook;
 extern std::vector<std::wstring> g_webuiUrls;
 extern std::vector<std::wstring> g_domainWhitelist;
 extern std::string  g_updateUrl;
-extern std::wstring  g_extensionsDetailsUrl;
 extern std::wstring  g_webuiUrl;
 
 // Args

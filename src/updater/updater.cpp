@@ -116,7 +116,7 @@ static bool VerifySignature(const std::string& data, const std::string& signatur
     return result;
 }
 
-// shell updates would install zaarrg's build over ours, off until we have our own releases
+// shell updates off for now, new versions come as a setup from github releases
 static constexpr bool kShellUpdates = false;
 
 static void RunAutoUpdaterOnceImpl()

@@ -11,15 +11,19 @@ HBRUSH    g_darkBrush = nullptr;
 HANDLE    g_hMutex  = nullptr;
 HHOOK     g_hMouseHook = nullptr;
 
-// official web first, crmnl.js adds our features on top. zaarrg's old web only as fallback
+// official web, crmnl.js adds our stuff on top. WebUIUrl in the ini or --webui-url can override it
 std::vector<std::wstring> g_webuiUrls = {
-    L"https://web.stremio.com/",
-    L"https://stremio.zarg.me/",
-    L"https://zaarrg.github.io/stremio-web-shell-fixes/"
+    L"https://web.stremio.com/"
 };
-std::vector<std::wstring> g_domainWhitelist;
+// pages that may open inside the app, everything else goes to the browser
+std::vector<std::wstring> g_domainWhitelist = {
+    L"https://discord.com",
+    L"https://uso.kkx.one",
+    L"https://userstyles.world",
+    L"https://raw.githubusercontent.com/uso-archive",
+    L"chrome-extension://"
+};
 std::string  g_updateUrl= "https://raw.githubusercontent.com/szka0x8/crmnl-stremio/refs/heads/webview-windows/version/version.json";
-std::wstring  g_extensionsDetailsUrl= L"https://raw.githubusercontent.com/Zaarrg/stremio-desktop-v5/refs/heads/webview-windows/extensions/extensions.json";
 std::wstring  g_webuiUrl;
 
 // Command-line args

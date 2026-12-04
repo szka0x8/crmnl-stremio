@@ -72,8 +72,18 @@ set(SOURCES
 
 add_executable(${PROJECT_NAME} WIN32 ${SOURCES})
 
-# rebuild the rc when the embedded script changes
-set_source_files_properties(stremio.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/web/crmnl.js)
+# crmnl.js gets joined from src/web/crmnl/*.js at build time and embedded as a resource
+file(GLOB CRMNL_JS_PARTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/web/crmnl/*.js)
+set(CRMNL_JS_OUT ${CMAKE_CURRENT_BINARY_DIR}/crmnl.js)
+add_custom_command(
+        OUTPUT ${CRMNL_JS_OUT}
+        COMMAND ${CMAKE_COMMAND} -DDIR=${CMAKE_CURRENT_SOURCE_DIR}/src/web/crmnl -DOUT=${CRMNL_JS_OUT} -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/concat_js.cmake
+        DEPENDS ${CRMNL_JS_PARTS} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/concat_js.cmake
+        COMMENT "joining crmnl.js"
+        VERBATIM)
+configure_file(cmake/crmnl_js.rc.in ${CMAKE_CURRENT_BINARY_DIR}/crmnl_js.rc @ONLY)
+target_sources(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/crmnl_js.rc ${CRMNL_JS_OUT})
+set_source_files_properties(${CMAKE_CURRENT_BINARY_DIR}/crmnl_js.rc PROPERTIES OBJECT_DEPENDS ${CRMNL_JS_OUT})
 
 
 target_link_libraries(${PROJECT_NAME} PRIVATE

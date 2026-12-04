@@ -181,53 +181,6 @@ bool URLContainsAny(const std::wstring& url) {
     });
 }
 
-static size_t WriteCallback(void* contents, size_t size, size_t nmemb, void* userp)
-{
-    size_t totalSize = size * nmemb;
-    std::string* str = static_cast<std::string*>(userp);
-    str->append(static_cast<char*>(contents), totalSize);
-    return totalSize;
-}
-
-bool FetchAndParseWhitelist()
-{
-    std::string urlUtf8 = WStringToUtf8(g_extensionsDetailsUrl);
-    CURL* curl = curl_easy_init();
-    if (!curl)
-        return false;
-
-    std::string response;
-    curl_easy_setopt(curl, CURLOPT_URL, urlUtf8.c_str());
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 3L);
-    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 3L);
-    curl_easy_setopt(curl, CURLOPT_NOSIGNAL, 1L);
-
-    CURLcode res = curl_easy_perform(curl);
-    curl_easy_cleanup(curl);
-
-    if (res != CURLE_OK)
-        return false;
-
-    try {
-        json j = json::parse(response);
-        if (j.contains("domains") && j["domains"].is_array()) {
-            g_domainWhitelist.clear();
-            for (const auto& domain : j["domains"]) {
-                if (domain.is_string()) {
-                    g_domainWhitelist.push_back(Utf8ToWstring(domain.get<std::string>()));
-                }
-            }
-            return true;
-        }
-    } catch (...) {
-        std::wcout << L"[HELPER]: Failed json parsing of domain whitelist for extensions..." << std::endl;
-    }
-
-    return false;
-}
-
 void ScaleWithDPI() {
     if (!g_hWnd) return;
     UINT dpi = 96;

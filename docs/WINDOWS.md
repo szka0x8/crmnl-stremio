@@ -39,7 +39,7 @@ The exe ends up in `out/build/x64-release/stremio.exe`.
 
 If CMake can't find the vcpkg toolchain, make sure the vcpkg component is installed in the Visual Studio Installer. The presets use `VCPKG_ROOT`, which VS sets for its own vcpkg.
 
-`src/web/crmnl.js` is compiled into the exe as a resource, so JS changes also need a rebuild.
+The web side lives in `src/web/crmnl/*.js`. On build they get joined (sorted by name, all sharing one scope) into one `crmnl.js` that's compiled into the exe, so JS changes also need a rebuild. New files are picked up automatically, the number prefix sets the order.
 
 ## 4. Testing a build
 
@@ -78,7 +78,8 @@ Running `node build/deploy_windows.js` without `--installer` only builds `dist/w
 | Path | What's there |
 |---|---|
 | `src/` | The shell: window, WebView2, mpv, IPC, tray, updater |
-| `src/web/crmnl.js` | Everything injected into the web UI: crmnl settings page, folders, Discord activity, key forwarding |
+| `src/web/crmnl/` | Everything injected into the web UI, one file per feature: keys, seek previews, Discord, settings page, folders |
+| `cmake/` | The script that joins the web parts and the resource file for it |
 | `src/utils/` | Discord IPC client, webmods/scripts handling, keybind parser, config |
 | `utils/crmnl/portable_config/` | Default themes and scripts that ship with the app |
 | `utils/windows/installer/` | NSIS script and installer images |

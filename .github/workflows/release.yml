@@ -1,0 +1,91 @@
+# builds the installer and makes a draft release when you push a tag like v5.0.24
+# the tag has to match project(stremio VERSION ...) in CMakeLists.txt
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}\..\vcpkg
+      VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\..\vcpkg-cache
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: check version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (Select-String -Path CMakeLists.txt -Pattern 'project\(stremio VERSION "([\d.]+)"\)').Matches[0].Groups[1].Value
+          "version=$v" >> $env:GITHUB_OUTPUT
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") {
+            throw "tag $env:GITHUB_REF_NAME doesn't match CMakeLists version $v"
+          }
+
+      - name: vcpkg
+        shell: pwsh
+        run: |
+          git clone https://github.com/microsoft/vcpkg $env:VCPKG_ROOT
+          & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
+          New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
+
+      - name: vcpkg cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.VCPKG_DEFAULT_BINARY_CACHE }}
+          key: vcpkg-${{ hashFiles('vcpkg.json') }}
+          restore-keys: vcpkg-
+
+      - name: unpack libmpv
+        shell: pwsh
+        run: 7z x -y deps/libmpv/x86_64/libmpv-2.dll.rar -odeps/libmpv/x86_64
+
+      - uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: build
+        shell: pwsh
+        run: |
+          cmake --preset x64-release
+          cmake --build out/build/x64-release
+
+      - name: nsis
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $nsis = 'C:\Program Files (x86)\NSIS'
+          Copy-Item utils/windows/NsProcess/Include/nsProcess.nsh "$nsis\Include\" -Force
+          Copy-Item utils/windows/NsProcess/Plugin/x86-unicode/nsProcess.dll "$nsis\Plugins\x86-unicode\" -Force
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: installer
+        run: node build/deploy_windows.js --installer
+
+      - name: draft release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: crmnl-stremio ${{ steps.version.outputs.version }}
+          files: dist/*-setup.exe
+
+      - name: upload build
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v4
+        with:
+          name: setup
+          path: dist/*-setup.exe

@@ -5,3 +5,4 @@ CMakeUserPresets.json
 dist/
 utils/windows/server.js
 utils/windows/server.js.download
+.idea/

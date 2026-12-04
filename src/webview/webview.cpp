@@ -305,7 +305,6 @@ void InitWebView2(HWND hWnd)
                         std::wstring* pResult = new std::wstring(foundUrl);
                         g_webuiUrl = foundUrl;
                         PostMessage(g_hWnd, WM_REACHABILITY_DONE, (WPARAM)pResult, 0);
-                        FetchAndParseWhitelist();
                     }).detach();
                     return S_OK;
                 }).Get()

@@ -5,4 +5,3 @@
 
 IDR_MAINFRAME ICON "images/crmnl.ico"
 IDR_SPLASH_PNG RCDATA "images/crmnl-splash.png"
-IDR_CRMNL_JS RCDATA "src/web/crmnl.js"
