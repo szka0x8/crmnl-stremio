@@ -763,7 +763,8 @@
     else document.addEventListener('DOMContentLoaded', startObserver);
     // library folders
     // storage lives in the shell (portable_config/crmnl-folders.json)
-    const FOLDERS_PATH = '/library/crmnl-folders';
+    // stremio's library redirects unknown types, so the folders view is state, not a route
+    const foldersMode = { active: false, folder: null };
     let folderData = null;
     const folderListeners = [];
     const onFolders = (fn) => folderListeners.push(fn);
@@ -830,10 +831,12 @@
   transition:transform .15s ease}
 #crmnl-folders-view .cf-card:hover .cf-cover{transform:scale(1.03)}
 #crmnl-folders-view .cf-cover img{width:100%;height:100%;object-fit:cover;display:block}
-#crmnl-folders-view .cf-cover.cf-one{grid-template-columns:1fr;grid-template-rows:1fr}
+#crmnl-folders-view .cf-cover.cf-n1{grid-template-columns:1fr;grid-template-rows:1fr}
+#crmnl-folders-view .cf-cover.cf-n2{grid-template-rows:1fr}
+#crmnl-folders-view .cf-cover.cf-n3 img:first-child{grid-row:1/3}
 #crmnl-folders-view .cf-cover .cf-plus{grid-column:1/-1;grid-row:1/-1;display:flex;align-items:center;justify-content:center;font-size:2.5rem;opacity:.5}
-#crmnl-folders-view .cf-name{margin-top:.6rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#crmnl-folders-view .cf-count{font-size:.85rem;opacity:.55}
+#crmnl-folders-view .cf-name{margin-top:.6rem;font-weight:600;line-height:1.35;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#crmnl-folders-view .cf-count{font-size:.85rem;line-height:1.35;text-align:center;opacity:.55}
 #crmnl-folders-view .cf-head{display:flex;align-items:center;gap:.75rem;margin:0 0 1.5rem}
 #crmnl-folders-view .cf-title{font-size:1.5rem;font-weight:600;margin-right:auto}
 #crmnl-folders-view .cf-btn{padding:.55rem 1.1rem;border:none;border-radius:2rem;cursor:pointer;font:inherit;font-size:.9rem;
@@ -852,6 +855,9 @@
 #crmnl-folders-view .cf-msg{opacity:.55;padding:2rem 0}
 #crmnl-folders-view input.cf-rename{font:inherit;font-size:1.5rem;font-weight:600;margin-right:auto;padding:.2rem .5rem;border:none;border-radius:.5rem;outline:none;
   background:var(--surface-background-color,rgba(255,255,255,.08));color:var(--foreground-color-primary,#fff)}
+[data-crmnl-folders-active] [role="option"]:not(#crmnl-folders-option) [class*="icon"]{display:none !important}
+#crmnl-folders-option [data-crmnl-dot]{display:none}
+[data-crmnl-folders-active] #crmnl-folders-option [data-crmnl-dot]{display:block}
 [data-crmnl-label]{font-size:0 !important}
 [data-crmnl-label]::after{content:attr(data-crmnl-label);font-size:1rem}
 `;
@@ -946,8 +952,8 @@
         const pr = picker.getBoundingClientRect();
         const r = anchorRect || { left: innerWidth / 2 - pr.width / 2, top: innerHeight / 2 - pr.height / 2, bottom: innerHeight / 2, width: 0 };
         let left = Math.min(Math.max(8, r.left), innerWidth - pr.width - 8);
-        let top = r.bottom + 8;
-        if (top + pr.height > innerHeight - 8) top = Math.max(8, r.top - pr.height - 8);
+        let top = opts.overlay ? r.top : r.bottom + 8;
+        if (top + pr.height > innerHeight - 8) top = opts.overlay ? Math.max(8, innerHeight - pr.height - 8) : Math.max(8, r.top - pr.height - 8);
         picker.style.left = left + 'px';
         picker.style.top = top + 'px';
         setTimeout(() => {
@@ -977,28 +983,48 @@
         return Object.assign(parsed, { name: link.getAttribute('title') || '', poster: img ? img.getAttribute('src') : '' });
     };
 
+    // stremio uses two menus for posters: ActionMenu (role=menu) and Multiselect (library items)
     const syncPosterMenu = () => {
-        if (!folderData || !lastMetaItem || Date.now() - lastMetaItemAt > 3000) return;
-        document.querySelectorAll('[role="menu"]').forEach((menu) => {
-            if (menu.hasAttribute('data-crmnl-folders')) return;
-            const tpl = menu.querySelector('[role="menuitem"]');
+        if (!folderData || !lastMetaItem || Date.now() - lastMetaItemAt > 5000) return;
+        const menus = [];
+        document.querySelectorAll('[role="menu"]').forEach((m) => menus.push({ menu: m, kind: 'action' }));
+        const scope = Date.now() - lastMetaItemAt < 1500 ? document : lastMetaItem;
+        scope.querySelectorAll('[class*="menu-container"]').forEach((m) => {
+            // only the element that directly holds the options, not wrappers around it
+            if (m.querySelector(':scope > [data-value]') && !menus.some((x) => x.menu === m)) menus.push({ menu: m, kind: 'multi' });
+        });
+
+        for (const { menu, kind } of menus) {
+            if (menu.hasAttribute('data-crmnl-folders')) continue;
+            const tpl = kind === 'action' ? menu.querySelector('[role="menuitem"]') : menu.querySelector('[data-value]');
             const item = itemFromCard(lastMetaItem);
-            if (!tpl || !item) return;
+            if (!tpl || !item) continue;
             menu.setAttribute('data-crmnl-folders', '');
             const opt = tpl.cloneNode(true);
+            opt.removeAttribute('data-value');
+            opt.classList.remove('selected');
+            opt.removeAttribute('title');
             const label = opt.querySelector('[class*="label"]') || opt;
             label.textContent = 'Add to folder…';
             opt.addEventListener('click', (e) => {
                 e.preventDefault();
                 e.stopImmediatePropagation();
                 const rect = menu.getBoundingClientRect();
-                // stremio closes its menu when the backdrop layer is clicked
-                const layer = menu.parentElement;
-                if (layer) layer.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-                openPicker(item, rect);
+                if (kind === 'action') {
+                    // stremio closes its menu when the backdrop layer is clicked
+                    const layer = menu.parentElement;
+                    if (layer) layer.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                } else {
+                    // multiselect closes when its label is clicked again
+                    const lbl = lastMetaItem.querySelector('[class*="menu-label-container"][class*="label-container-"], [class*="menu-label-container"] [class*="label-container"]') ||
+                        lastMetaItem.querySelector('[class*="menu-label-container"]');
+                    if (lbl) lbl.click();
+                    else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+                }
+                openPicker(item, rect, { overlay: true });
             }, true);
             menu.appendChild(opt);
-        });
+        }
     };
 
     // details page: the library button opens save + folders
@@ -1036,7 +1062,30 @@
     }, true);
 
     // "Folders" in the library type dropdown
-    const onFoldersRoute = () => route().split('?')[0] === FOLDERS_PATH;
+    const onFoldersRoute = () => foldersMode.active && route().split('?')[0].startsWith('/library');
+    const openFolders = (folderId) => {
+        foldersMode.active = true;
+        foldersMode.folder = folderId || null;
+        renameMode = false;
+        viewKey = '';
+        syncFolders();
+    };
+
+    // push a route the way react-router does, with an origin so stremio's back button comes back
+    const navigateApp = (path) => {
+        const cur = history.state || {};
+        const r = route();
+        const from = {
+            pathname: r.split('?')[0],
+            search: r.includes('?') ? '?' + r.split('?')[1] : '',
+            hash: '',
+            state: null,
+            key: cur.key || 'default',
+        };
+        const state = { usr: { from }, key: Math.random().toString(36).slice(2, 10), idx: typeof cur.idx === 'number' ? cur.idx + 1 : 1 };
+        history.pushState(state, '', '#' + path);
+        window.dispatchEvent(new PopStateEvent('popstate', { state }));
+    };
 
     const syncLibraryDropdown = () => {
         if (!route().startsWith('/library')) return;
@@ -1053,40 +1102,59 @@
         }
 
         const list = inputs.querySelector('[role="listbox"]');
-        if (!list || list.querySelector('#crmnl-folders-option')) return;
-        const tpl = list.querySelector('[role="option"]');
+        if (!list) return;
+        if (onFoldersRoute()) {
+            if (!list.hasAttribute('data-crmnl-folders-active')) list.setAttribute('data-crmnl-folders-active', '');
+        } else if (list.hasAttribute('data-crmnl-folders-active')) {
+            list.removeAttribute('data-crmnl-folders-active');
+        }
+        if (list.querySelector('#crmnl-folders-option')) return;
+
+        const options = Array.from(list.querySelectorAll('[role="option"]'));
+        const isSelected = (o) => String(o.className).split(/\s+/).some((c) => /^selected/.test(c));
+        const tpl = options.find((o) => !isSelected(o)) || options[0];
+        const sel = options.find(isSelected);
         if (!tpl) return;
         const opt = tpl.cloneNode(true);
         opt.id = 'crmnl-folders-option';
         opt.removeAttribute('href');
-        const selectedCls = Array.from(list.querySelectorAll('[role="option"]'))
-            .map((o) => String(o.className).split(/\s+/).find((c) => /^selected/.test(c))).find(Boolean);
         String(opt.className).split(/\s+/).filter((c) => /^selected/.test(c)).forEach((c) => opt.classList.remove(c));
+        opt.querySelectorAll('[class*="icon"], svg').forEach((n) => n.remove());
         const lbl = opt.querySelector('[class*="label"]') || opt;
         lbl.textContent = 'Folders';
-        opt.querySelectorAll('svg').forEach((s) => s.remove());
-        if (onFoldersRoute()) {
-            list.querySelectorAll('[role="option"]').forEach((o) => {
-                String(o.className).split(/\s+/).filter((c) => /^selected/.test(c)).forEach((c) => o.classList.remove(c));
-            });
-            if (selectedCls) opt.classList.add(selectedCls);
+        // selected dot copied from stremio's selected option, shown via css when folders is active
+        const dot = sel && sel.querySelector('[class*="icon"]:not(svg)');
+        if (dot) {
+            const d = dot.cloneNode(true);
+            d.setAttribute('data-crmnl-dot', '');
+            opt.appendChild(d);
         }
         opt.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopImmediatePropagation();
             const label = inputs.querySelector('[class*="multiselect-menu"] [class*="button"]');
             if (label) label.click();
-            location.hash = '#' + FOLDERS_PATH;
+            openFolders(null);
         }, true);
         list.appendChild(opt);
     };
 
+    // picking a real type in the dropdown leaves the folders view
+    document.addEventListener('click', (e) => {
+        if (!foldersMode.active) return;
+        const o = e.target && e.target.closest && e.target.closest('[class*="selectable-inputs-container"] [role="option"]');
+        if (o && o.id !== 'crmnl-folders-option') {
+            foldersMode.active = false;
+            foldersMode.folder = null;
+            setTimeout(syncFolders, 0);
+        }
+    }, true);
+
     // the folders view, rendered into the library page
     let renameMode = false;
-    const folderParam = () => {
-        const q = route().split('?')[1] || '';
-        return new URLSearchParams(q).get('folder');
-    };
+    let posterTpl = null;
+    let posterGridCls = '';
+    const folderParam = () => foldersMode.folder;
 
     const renderFoldersView = (view) => {
         view.textContent = '';
@@ -1103,7 +1171,7 @@
                 const card = h('div', 'cf-card');
                 card.tabIndex = 0;
                 const posters = f.items.filter((i) => i.poster).slice(0, 4);
-                const cover = h('div', 'cf-cover' + (posters.length === 1 ? ' cf-one' : ''));
+                const cover = h('div', 'cf-cover cf-n' + posters.length);
                 posters.forEach((i) => {
                     const img = h('img');
                     img.src = i.poster;
@@ -1113,7 +1181,7 @@
                 card.appendChild(cover);
                 card.appendChild(h('div', 'cf-name', f.name));
                 card.appendChild(h('div', 'cf-count', f.items.length + (f.items.length === 1 ? ' item' : ' items')));
-                card.onclick = () => { location.hash = '#' + FOLDERS_PATH + '?folder=' + encodeURIComponent(f.id); };
+                card.onclick = () => openFolders(f.id);
                 grid.appendChild(card);
             }
             const add = h('div', 'cf-card');
@@ -1142,7 +1210,7 @@
 
         const head = h('div', 'cf-head');
         const back = h('button', 'cf-btn', '← Folders');
-        back.onclick = () => { location.hash = '#' + FOLDERS_PATH; };
+        back.onclick = () => openFolders(null);
         head.appendChild(back);
         if (renameMode) {
             const input = h('input', 'cf-rename');
@@ -1175,7 +1243,7 @@
             if (Date.now() - armed < 3000) {
                 folderData.folders = folderData.folders.filter((f) => f !== folder);
                 saveFolders();
-                location.hash = '#' + FOLDERS_PATH;
+                openFolders(null);
                 return;
             }
             armed = Date.now();
@@ -1189,31 +1257,136 @@
             view.appendChild(h('div', 'cf-msg', 'Empty. Add things with the ⋮ menu on a poster or the save button on a details page.'));
             return;
         }
-        const items = h('div', 'cf-items');
+        // use stremio's own poster cards from the hidden library grid as template so hover, titles etc match
+        const libGrid = document.querySelector('[class*="library-content"] [class*="meta-items-container"]');
+        const liveTpl = libGrid && libGrid.querySelector('[class*="meta-item-container"]');
+        if (liveTpl) {
+            posterTpl = liveTpl.cloneNode(true);
+            posterGridCls = String(libGrid.className).split(/\s+/).filter((c) => c && c !== 'animation-fade-in').join(' ');
+        }
+
+        const items = h('div', posterTpl ? posterGridCls : 'cf-items');
+        if (posterTpl) items.style.cssText = 'overflow:visible;height:auto;padding:0';
+
         for (const it of folder.items) {
-            const el = h('div', 'cf-item');
-            const poster = h('div', 'cf-poster');
-            if (it.poster) {
-                const img = h('img');
-                img.src = it.poster;
-                img.loading = 'lazy';
-                poster.appendChild(img);
+            const openIt = () => navigateApp('/metadetails/' + encodeURIComponent(it.type) + '/' + encodeURIComponent(it.id));
+
+            if (!posterTpl) {
+                const el = h('div', 'cf-item');
+                const poster = h('div', 'cf-poster');
+                if (it.poster) {
+                    const img = h('img');
+                    img.src = it.poster;
+                    img.loading = 'lazy';
+                    poster.appendChild(img);
+                }
+                el.appendChild(poster);
+                el.appendChild(h('div', 'cf-item-name', it.name || it.id));
+                el.onclick = openIt;
+                el.oncontextmenu = (e) => {
+                    e.preventDefault();
+                    openItemMenu(it, folder, el.getBoundingClientRect(), view);
+                };
+                items.appendChild(el);
+                continue;
             }
-            el.appendChild(poster);
-            el.appendChild(h('div', 'cf-item-name', it.name || it.id));
-            const rm = h('button', 'cf-remove', '✕');
-            rm.title = 'Remove from folder';
-            rm.onclick = (e) => {
-                e.stopPropagation();
-                folder.items = folder.items.filter((i) => i !== it);
-                saveFolders();
-                renderFoldersView(view);
+
+            const card = posterTpl.cloneNode(true);
+            card.classList.remove('hovered', 'active', 'selected');
+            card.querySelectorAll('[class*="progress-bar-layer"], [class*="watched-icon-layer"], [class*="new-videos"], [class*="dismiss-icon-layer"], [class*="play-icon-layer"]')
+                .forEach((n) => n.remove());
+
+            const link = card.querySelector('a') || card.firstElementChild;
+            if (link) {
+                link.setAttribute('href', '#/metadetails/' + encodeURIComponent(it.type) + '/' + encodeURIComponent(it.id));
+                link.setAttribute('title', it.name || it.id);
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    openIt();
+                }, true);
+            }
+
+            const layer = card.querySelector('[class*="poster-image-layer"]');
+            let img = card.querySelector('[class*="poster-image-layer"] img') || card.querySelector('img');
+            if (!img && layer) {
+                // template had the fallback icon instead of an image
+                layer.textContent = '';
+                img = document.createElement('img');
+                img.style.cssText = 'width:100%;height:100%;object-fit:cover';
+                layer.appendChild(img);
+            }
+            if (img) {
+                img.removeAttribute('srcset');
+                img.src = it.poster || '';
+                img.alt = ' ';
+                img.loading = 'lazy';
+            }
+            setText(card.querySelector('[class*="title-label"]'), it.name || it.id);
+
+            // hover look is driven by the 'hovered' class in stremio's css
+            card.addEventListener('mouseenter', () => card.classList.add('hovered'));
+            card.addEventListener('mouseleave', () => card.classList.remove('hovered'));
+
+            const menuBtn = card.querySelector('[class*="menu-label-container"]');
+            const onMenu = (e) => {
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                card.classList.add('active');
+                openItemMenu(it, folder, (menuBtn || card).getBoundingClientRect(), view, () => card.classList.remove('active'));
             };
-            el.appendChild(rm);
-            el.onclick = () => { location.hash = '#/metadetails/' + encodeURIComponent(it.type) + '/' + encodeURIComponent(it.id); };
-            items.appendChild(el);
+            if (menuBtn) {
+                menuBtn.querySelectorAll('[class*="menu-container"]').forEach((n) => n.remove());
+                menuBtn.addEventListener('click', onMenu, true);
+            }
+            card.addEventListener('contextmenu', onMenu, true);
+            items.appendChild(card);
         }
         view.appendChild(items);
+    };
+
+    // small menu for posters inside a folder
+    const openItemMenu = (it, folder, rect, view, onClose) => {
+        injectFolderCss();
+        closePicker();
+        picker = h('div');
+        picker.id = 'crmnl-picker';
+        const row = (label, fn) => {
+            const r = h('div', 'cp-row', label);
+            r.onclick = fn;
+            picker.appendChild(r);
+        };
+        row('Details', () => {
+            closePicker();
+            navigateApp('/metadetails/' + encodeURIComponent(it.type) + '/' + encodeURIComponent(it.id));
+        });
+        row('Add to folder…', () => {
+            closePicker();
+            openPicker(it, rect, { overlay: true });
+        });
+        row('Remove from folder', () => {
+            closePicker();
+            folder.items = folder.items.filter((i) => i !== it);
+            saveFolders();
+            renderFoldersView(view);
+        });
+        document.body.appendChild(picker);
+        const pr = picker.getBoundingClientRect();
+        picker.style.left = Math.min(Math.max(8, rect.left), innerWidth - pr.width - 8) + 'px';
+        picker.style.top = Math.min(Math.max(8, rect.top), innerHeight - pr.height - 8) + 'px';
+        if (onClose) {
+            const obs = new MutationObserver(() => {
+                if (!picker || !picker.isConnected) {
+                    obs.disconnect();
+                    onClose();
+                }
+            });
+            obs.observe(document.body, { childList: true });
+        }
+        setTimeout(() => {
+            document.addEventListener('mousedown', pickerOutside, true);
+            document.addEventListener('keydown', pickerKey, true);
+        }, 0);
     };
 
     let viewKey = '';
@@ -1251,11 +1424,11 @@
         if (!view) {
             view = h('div');
             view.id = 'crmnl-folders-view';
-            view.style.cssText = 'flex:1;overflow-y:auto;padding:0 1.5rem 2rem';
+            view.style.cssText = 'flex:1 1 auto;min-height:0;overflow-y:auto;padding:.5rem 1.5rem 4rem;box-sizing:border-box';
             content.appendChild(view);
             viewKey = '';
         }
-        const key = route() + '|' + (folderData ? JSON.stringify(folderData).length : 'x') + '|' + renameMode;
+        const key = route() + '|' + foldersMode.folder + '|' + (folderData ? JSON.stringify(folderData).length : 'x') + '|' + renameMode;
         if (key !== viewKey) {
             viewKey = key;
             renderFoldersView(view);
@@ -1286,6 +1459,7 @@
             window.addEventListener('hashchange', () => {
                 closePicker();
                 renameMode = false;
+                viewKey = '';
                 syncFolders();
             });
             syncFolders();
