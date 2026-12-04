@@ -214,7 +214,14 @@ void HandleEvent(const std::string &ev, std::vector<std::string> &args)
         }
 
         // Subtract the thumb fast height from y
-        int adjustedY = yCoord - g_thumbFastHeight;
+        // crmnl.js sends the top of the seek bar, leave room for stremio's time tooltip
+        int adjustedY = yCoord - g_thumbFastHeight - 40;
+
+        // center on the mouse, thumb is ~16:9 and ThumbFastHeight is max_height + ~20 margin
+        int xCoord = 0;
+        try { xCoord = std::stoi(args[1]); } catch (...) {}
+        int halfWidth = g_thumbFastHeight > 20 ? (g_thumbFastHeight - 20) * 8 / 9 : 0;
+        int adjustedX = xCoord > halfWidth ? xCoord - halfWidth : 0;
 
         // Prepare command for thumbfast with adjusted y-coordinate
         std::vector<std::string> cmdArgs = {
@@ -222,8 +229,8 @@ void HandleEvent(const std::string &ev, std::vector<std::string> &args)
             "thumbfast",
             "thumb",
             args[0],              // hovered_seconds
-            args[1],              // x
-            std::to_string(adjustedY)  // y with offset
+            std::to_string(adjustedX),
+            std::to_string(adjustedY > 0 ? adjustedY : 0)
         };
 
         HandleMpvCommand(cmdArgs);
