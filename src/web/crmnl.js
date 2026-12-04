@@ -22,6 +22,8 @@
 
     // key forwarding to mpv so input.conf binds work (anime4k etc)
     const reserved = new Set(['F5', 'F11', 'F12']);
+    // tab = skip-intro.lua
+    const plainKeys = new Set(['TAB']);
     const named = {
         Escape: 'ESC', Enter: 'ENTER', Tab: 'TAB', Backspace: 'BS', Space: 'SPACE',
         ArrowUp: 'UP', ArrowDown: 'DOWN', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT',
@@ -65,8 +67,8 @@
         if (!inPlayer() || isEditable(e.target) || reserved.has(e.code)) return;
         const k = toMpvKey(e);
         if (!k) return;
-        // only stuff stremio itself doesnt use: ctrl/alt combos and f keys
-        if (!e.ctrlKey && !e.altKey && !k.fkey) return;
+        // only stuff stremio itself doesnt use: ctrl/alt combos, f keys and some plain keys mpv scripts like
+        if (!e.ctrlKey && !e.altKey && !k.fkey && !plainKeys.has(k.key)) return;
         if (e.ctrlKey && !e.altKey && /^Key[CVXA]$/.test(e.code)) return;
 
         e.preventDefault();
