@@ -33,6 +33,7 @@ void Discord_Error(int errorCode, const char* message) {
 static constexpr const char* kDiscordAppId = "1361448446862692492";
 static constexpr const char* kCrmnlLogo = "https://raw.githubusercontent.com/szka0x8/crmnl-stremio/webview-windows/images/crmnl-discord.png";
 static constexpr const char* kCrmnlName = "crmnl-stremio";
+static constexpr const char* kCrmnlRepo = "https://github.com/szka0x8/crmnl-stremio";
 
 void InitializeDiscord()
 {
@@ -89,9 +90,10 @@ static void SetDiscordWatchingPresence(const std::vector<std::string>& args) {
         p.button1Label = "IMDb";
         p.button1Url = args[11].c_str();
     }
+    // share link is only sent when buttons are on in crmnl settings
     if (args.size() > 12 && !args[12].empty()) {
-        p.button2Label = "Watch on Stremio";
-        p.button2Url = args[12].c_str();
+        p.button2Label = kCrmnlName;
+        p.button2Url = kCrmnlRepo;
     }
 
     Discord_UpdatePresence(&p);
