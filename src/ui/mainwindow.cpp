@@ -295,6 +295,7 @@ void HandleInboundJSON(const std::string &msg)
             // 3 = Init event
             nlohmann::json root;
             root["id"] = 0;
+            root["type"] = 3;
             nlohmann::json transportObj;
 
             json extData = {};
