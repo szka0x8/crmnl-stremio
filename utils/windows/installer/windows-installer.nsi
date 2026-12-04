@@ -21,10 +21,10 @@ SetDatablockOptimize on
 !define PRODUCT_VERSION "$%package_version%"
 !define ARCH "$%arch%"
 !searchparse "${PRODUCT_VERSION}" `` VERSION_MAJOR `.` VERSION_MINOR `.` VERSION_REVISION
-!define APP_URL "https://www.stremio.com"
+!define APP_URL "https://github.com/szka0x8/crmnl-stremio"
 !define DATA_FOLDER "stremio"
 
-!define COMPANY_NAME "Smart Code Ltd"
+!define COMPANY_NAME "crmnl"
 
 
 ; ------------------- ;
@@ -41,7 +41,7 @@ VIAddVersionKey "FileVersion" "${PRODUCT_VERSION}"
 VIAddVersionKey "CompanyName" "${COMPANY_NAME}"
 VIAddVersionKey "LegalCopyright" "${APP_URL}"
 VIProductVersion "${PRODUCT_VERSION}.0"
-OutFile "../../${APP_NAME} ${PRODUCT_VERSION}-${ARCH}.exe"
+OutFile "../../../dist/${APP_NAME} ${PRODUCT_VERSION}-${ARCH}-setup.exe"
 ShowInstDetails "nevershow"
 ShowUninstDetails "nevershow"
 CRCCheck on
@@ -70,8 +70,8 @@ RequestExecutionLevel user
 ;Define UI settings
 
 ;!define MUI_UI_HEADERIMAGE_RIGHT "../../../images/icon.png"
-!define MUI_ICON "../../../images/stremio2.ico"
-!define MUI_UNICON "../../../images/stremio2.ico"
+!define MUI_ICON "../../../images/crmnl.ico"
+!define MUI_UNICON "../../../images/crmnl.ico"
 
 ; WARNING; these bmps have to be generated in BMP3 - convert SMTH BMP3:SMTH.bmp
 !define MUI_WELCOMEFINISHPAGE_BITMAP "windows-installer.bmp"
@@ -95,7 +95,7 @@ RequestExecutionLevel user
 
 ; Beautiful progress bar
 XPStyle off
-!define MUI_INSTALLCOLORS "000000 643F9E"
+!define MUI_INSTALLCOLORS "E1E1E1 181818"
 !define MUI_INSTFILESPAGE_PROGRESSBAR colored
 
 
@@ -733,9 +733,6 @@ Section "uninstall"
     Call un.RemoveAllExceptWebView2
 
   done:
-    ; Optionally open a farewell page
-    IfSilent +2
-      ExecShell "open" "https://github.com/Zaarrg/stremio-desktop-v5/blob/webview-windows/docs/GOODBYE.md"
 
 SectionEnd
 

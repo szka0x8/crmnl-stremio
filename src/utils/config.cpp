@@ -73,7 +73,7 @@ void LoadSettings()
     std::wstring iniPath = GetIniPath();
     wchar_t buffer[16];
 
-    GetPrivateProfileStringW(L"General", L"CloseOnExit", L"0", buffer, _countof(buffer), iniPath.c_str());
+    GetPrivateProfileStringW(L"General", L"CloseOnExit", L"1", buffer, _countof(buffer), iniPath.c_str());
     g_closeOnExit = (wcscmp(buffer, L"1") == 0);
     GetPrivateProfileStringW(L"General", L"UseDarkTheme", L"1", buffer, _countof(buffer), iniPath.c_str());
     g_useDarkTheme = (wcscmp(buffer, L"1") == 0);

@@ -11,10 +11,11 @@ HBRUSH    g_darkBrush = nullptr;
 HANDLE    g_hMutex  = nullptr;
 HHOOK     g_hMouseHook = nullptr;
 
+// official web first, crmnl.js adds our features on top. zaarrg's old web only as fallback
 std::vector<std::wstring> g_webuiUrls = {
+    L"https://web.stremio.com/",
     L"https://stremio.zarg.me/",
-    L"https://zaarrg.github.io/stremio-web-shell-fixes/",
-    L"https://web.stremio.com/"
+    L"https://zaarrg.github.io/stremio-web-shell-fixes/"
 };
 std::vector<std::wstring> g_domainWhitelist;
 std::string  g_updateUrl= "https://raw.githubusercontent.com/szka0x8/crmnl-stremio/refs/heads/webview-windows/version/version.json";
