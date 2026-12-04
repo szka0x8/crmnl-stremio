@@ -36,6 +36,25 @@ std::vector<std::function<void()>> g_callbacks;
 HANDLE g_pipe = INVALID_HANDLE_VALUE;
 int g_nonce = 0;
 
+std::string str(const json& j, const char* key) {
+    if (!j.is_object()) return {};
+    auto it = j.find(key);
+    return it != j.end() && it->is_string() ? it->get<std::string>() : std::string();
+}
+
+int num(const json& j, const char* key) {
+    if (!j.is_object()) return 0;
+    auto it = j.find(key);
+    return it != j.end() && it->is_number_integer() ? it->get<int>() : 0;
+}
+
+const json& obj(const json& j, const char* key) {
+    static const json empty = json::object();
+    if (!j.is_object()) return empty;
+    auto it = j.find(key);
+    return it != j.end() && it->is_object() ? *it : empty;
+}
+
 void queueCallback(std::function<void()> fn) {
     std::lock_guard<std::mutex> lk(g_cbMtx);
     g_callbacks.push_back(std::move(fn));
@@ -50,7 +69,7 @@ void closePipe() {
 
 bool writeFrame(int32_t op, const json& j) {
     if (g_pipe == INVALID_HANDLE_VALUE) return false;
-    const std::string payload = j.dump();
+    const std::string payload = j.dump(-1, ' ', false, json::error_handler_t::replace);
     std::vector<char> buf(8 + payload.size());
     int32_t len = (int32_t)payload.size();
     memcpy(buf.data(), &op, 4);
@@ -104,14 +123,15 @@ bool handshake() {
     json res;
     if (!readFrame(op, res, true)) return false;
     if (op == OP_CLOSE || !res.is_object()) {
-        int code = res.value("code", 0);
-        std::string msg = res.value("message", std::string("handshake refused"));
+        int code = num(res, "code");
+        std::string msg = str(res, "message");
+        if (msg.empty()) msg = "handshake refused";
         queueCallback([code, msg] { if (g_handlers.errored) g_handlers.errored(code, msg.c_str()); });
         return false;
     }
-    if (res.value("evt", "") == "READY") {
-        auto user = res["data"].value("user", json::object());
-        std::string id = user.value("id", ""), name = user.value("username", ""), global = user.value("global_name", "");
+    if (str(res, "evt") == "READY") {
+        const json& user = obj(obj(res, "data"), "user");
+        std::string id = str(user, "id"), name = str(user, "username"), global = str(user, "global_name");
         queueCallback([id, name, global] {
             DiscordUser u{id.c_str(), name.c_str(), global.c_str()};
             if (g_handlers.ready) g_handlers.ready(&u);
@@ -132,7 +152,7 @@ void disconnected(const char* why) {
     queueCallback([msg] { if (g_handlers.disconnected) g_handlers.disconnected(0, msg.c_str()); });
 }
 
-void workerLoop() {
+void workerLoopImpl() {
     bool connected = false;
     auto nextTry = std::chrono::steady_clock::now();
 
@@ -176,9 +196,9 @@ void workerLoop() {
                 if (op == -1) break;
                 if (op == OP_PING) writeFrame(OP_PONG, msg);
                 else if (op == OP_CLOSE) { connected = false; disconnected("closed by discord"); break; }
-                else if (op == OP_FRAME && msg.is_object() && msg.value("evt", "") == "ERROR") {
-                    int code = msg["data"].value("code", 0);
-                    std::string m = msg["data"].value("message", std::string("unknown error"));
+                else if (op == OP_FRAME && str(msg, "evt") == "ERROR") {
+                    int code = num(obj(msg, "data"), "code");
+                    std::string m = str(obj(msg, "data"), "message");
                     queueCallback([code, m] { if (g_handlers.errored) g_handlers.errored(code, m.c_str()); });
                 }
             }
@@ -194,6 +214,23 @@ void workerLoop() {
         writeFrame(OP_CLOSE, json::object());
     }
     closePipe();
+}
+
+void workerLoop() {
+    // never let the rpc thread take the app down
+    while (g_running) {
+        try {
+            workerLoopImpl();
+            return;
+        } catch (const std::exception& e) {
+            closePipe();
+            std::string m = std::string("rpc thread error: ") + e.what();
+            queueCallback([m] { if (g_handlers.errored) g_handlers.errored(-1, m.c_str()); });
+        } catch (...) {
+            closePipe();
+        }
+        std::this_thread::sleep_for(std::chrono::seconds(5));
+    }
 }
 
 void put(json& j, const char* key, const char* val) {
