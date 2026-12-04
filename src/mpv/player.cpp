@@ -5,6 +5,7 @@
 #include "../utils/crashlog.h"
 #include "../utils/helpers.h"
 #include "../ui/mainwindow.h"
+#include "../utils/webmods.h"
 
 // Helper for mpv node => JSON
 static nlohmann::json mpvNodeToJson(const mpv_node* node);
@@ -239,7 +240,8 @@ bool InitMPV(HWND hwnd)
     WideCharToMultiByte(CP_UTF8, 0, cfg.c_str(), -1, &utf8[0], needed, nullptr, nullptr);
 
     mpv_set_option_string(g_mpv, "config-dir", utf8.c_str());
-    mpv_set_option_string(g_mpv, "load-scripts","yes");
+    // we load scripts ourselves below so they can be turned off on the crmnl page
+    mpv_set_option_string(g_mpv, "load-scripts","no");
     mpv_set_option_string(g_mpv, "config","yes");
     mpv_set_option_string(g_mpv, "terminal","yes");
     mpv_set_option_string(g_mpv, "msg-level","all=v");
@@ -252,6 +254,11 @@ bool InitMPV(HWND hwnd)
         std::cerr<<"mpv_initialize failed\n";
         AppendToCrashLog("[MPV]: Initialize failed");
         return false;
+    }
+
+    for (const auto& script : EnabledMpvScriptPaths()) {
+        const char* cmd[] = {"load-script", script.c_str(), nullptr};
+        mpv_command(g_mpv, cmd);
     }
 
     // Set VO

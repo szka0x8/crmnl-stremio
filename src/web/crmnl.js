@@ -295,6 +295,18 @@
 
     const pageDef = [
         {
+            title: 'Appearance',
+            desc: 'Themes from portable_config\\webmods (*.theme.css), switches live',
+            webmods: 'theme',
+            rows: [],
+        },
+        {
+            title: 'Mods',
+            desc: 'CSS mods switch live, JS mods apply after a restart',
+            webmods: 'mods',
+            rows: [],
+        },
+        {
             title: 'Discord',
             rows: [
                 { key: 'discord', label: 'Discord Rich Presence', desc: 'Show what you watch on your Discord profile' },
@@ -309,6 +321,12 @@
             rows: [],
         },
         {
+            title: 'mpv scripts',
+            desc: 'Scripts from portable_config\\scripts, applies after a restart',
+            webmods: 'scripts',
+            rows: [],
+        },
+        {
             title: 'About',
             rows: [
                 { info: 'Shell version', value: () => shellVersion() },
@@ -317,6 +335,18 @@
     ];
 
     let keybinds = null;
+    let webmods = null;
+
+    const applyTheme = (id) => {
+        document.querySelectorAll('style[data-crmnl-kind="theme"]').forEach((st) => {
+            st.media = st.getAttribute('data-crmnl-id') === id ? 'all' : 'not all';
+        });
+    };
+    const applyCssMod = (id, on) => {
+        document.querySelectorAll('style[data-crmnl-kind="css"]').forEach((st) => {
+            if (st.getAttribute('data-crmnl-id') === id) st.media = on ? 'all' : 'not all';
+        });
+    };
     const keyLabel = (k) => k.split('+').filter(Boolean).map((p) => {
         const u = p.toUpperCase();
         const names = { CTRL: 'Ctrl', ALT: 'Alt', SHIFT: 'Shift', META: 'Win', TAB: 'Tab', SPACE: 'Space', ENTER: 'Enter', ESC: 'Esc', BS: 'Backspace' };
@@ -330,8 +360,10 @@
         } catch (_) {
             return;
         }
-        if (!msg || msg.type !== 1 || !Array.isArray(msg.args) || msg.args[0] !== 'crmnl-keybinds') return;
-        keybinds = Array.isArray(msg.args[1]) ? msg.args[1] : [];
+        if (!msg || msg.type !== 1 || !Array.isArray(msg.args)) return;
+        if (msg.args[0] === 'crmnl-keybinds') keybinds = Array.isArray(msg.args[1]) ? msg.args[1] : [];
+        else if (msg.args[0] === 'crmnl-webmods') webmods = msg.args[1] && Array.isArray(msg.args[1].items) ? msg.args[1] : { theme: '', items: [] };
+        else return;
         const ours = document.getElementById('crmnl-page');
         if (ours) ours.remove();
         syncPage();
@@ -375,6 +407,118 @@
             const card = group.querySelector('[class*="card"]');
             if (!card) continue;
             card.textContent = '';
+
+            if (g.webmods) {
+                if (webmods === null && g.webmods === 'theme') send('crmnl-get-webmods');
+                const baseRow = (label, desc) => {
+                    const row = toggleRowTpl.cloneNode(true);
+                    row.removeAttribute('tabindex');
+                    row.querySelectorAll('[class*="supporters"], svg[class*="icon"]').forEach((n) => n.remove());
+                    const labelEl = row.querySelector('[class*="label"]');
+                    setText(labelEl, label);
+                    if (desc && labelEl && labelEl.parentElement) {
+                        const d = document.createElement('p');
+                        d.textContent = desc;
+                        d.style.cssText = 'margin:.25rem 0 0;opacity:.6;font-size:.875rem';
+                        labelEl.parentElement.appendChild(d);
+                    }
+                    return row;
+                };
+
+                if (webmods === null) {
+                    const row = baseRow('Loading…');
+                    const c = row.querySelector('[class*="control"]');
+                    if (c) c.textContent = '';
+                    card.appendChild(row);
+                } else if (g.webmods === 'theme') {
+                    const themes = webmods.items.filter((m) => m.kind === 'theme');
+                    const row = baseRow('Theme', themes.length ? null : 'No *.theme.css files found');
+                    row.setAttribute('data-row', 'crmnl-theme');
+                    const control = row.querySelector('[class*="control"]');
+                    if (control) {
+                        control.textContent = '';
+                        const select = document.createElement('select');
+                        select.style.cssText = 'font:inherit;font-size:.95rem;padding:.5rem 2rem .5rem .85rem;border:none;border-radius:.6rem;cursor:pointer;outline:none;' +
+                            'background:var(--surface-background-color,rgba(255,255,255,.08));color:var(--foreground-color-primary,#fff)';
+                        [{ id: '', name: 'None (stock)' }].concat(themes).forEach((t) => {
+                            const o = document.createElement('option');
+                            o.value = t.id;
+                            o.textContent = t.name;
+                            o.style.cssText = 'background:var(--modal-background-color,#111);color:var(--foreground-color-primary,#fff)';
+                            if (t.id === webmods.theme) o.selected = true;
+                            select.appendChild(o);
+                        });
+                        select.addEventListener('change', () => {
+                            webmods.theme = select.value;
+                            applyTheme(select.value);
+                            send('crmnl-set-theme', select.value);
+                        });
+                        control.appendChild(select);
+                    }
+                    card.appendChild(row);
+                } else if (g.webmods === 'scripts') {
+                    const scripts = Array.isArray(webmods.scripts) ? webmods.scripts : [];
+                    if (!scripts.length) {
+                        const row = baseRow('No scripts installed', 'Put .lua or .js files into portable_config\\scripts');
+                        const c = row.querySelector('[class*="control"]');
+                        if (c) c.textContent = '';
+                        card.appendChild(row);
+                    }
+                    for (const sc of scripts) {
+                        const row = baseRow(sc.id.replace(/\.(lua|js)$/i, ''), sc.id);
+                        row.setAttribute('data-row', 'crmnl-script-' + sc.id);
+                        const sw = row.querySelector('[role="switch"]');
+                        if (sw) {
+                            sw.removeAttribute('aria-label');
+                            const syncSw = () => {
+                                sw.setAttribute('aria-checked', String(!!sc.enabled));
+                                sw.classList.toggle('checked', !!sc.enabled);
+                            };
+                            sw.addEventListener('click', (e) => {
+                                e.preventDefault();
+                                e.stopImmediatePropagation();
+                                sc.enabled = !sc.enabled;
+                                send('crmnl-set-script', [sc.id, sc.enabled ? '1' : '0']);
+                                syncSw();
+                            }, true);
+                            syncSw();
+                        }
+                        card.appendChild(row);
+                    }
+                } else {
+                    const mods = webmods.items.filter((m) => m.kind !== 'theme');
+                    if (!mods.length) {
+                        const row = baseRow('No mods installed', 'Put .css or .js files into portable_config\\webmods');
+                        const c = row.querySelector('[class*="control"]');
+                        if (c) c.textContent = '';
+                        card.appendChild(row);
+                    }
+                    for (const m of mods) {
+                        const row = baseRow(m.name, (m.kind === 'js' ? 'JS, applies after restart · ' : 'CSS · ') + m.id);
+                        row.setAttribute('data-row', 'crmnl-mod-' + m.id);
+                        const sw = row.querySelector('[role="switch"]');
+                        if (sw) {
+                            sw.removeAttribute('aria-label');
+                            const syncSw = () => {
+                                sw.setAttribute('aria-checked', String(!!m.enabled));
+                                sw.classList.toggle('checked', !!m.enabled);
+                            };
+                            sw.addEventListener('click', (e) => {
+                                e.preventDefault();
+                                e.stopImmediatePropagation();
+                                m.enabled = !m.enabled;
+                                if (m.kind === 'css') applyCssMod(m.id, m.enabled);
+                                send('crmnl-set-mod', [m.id, m.enabled ? '1' : '0']);
+                                syncSw();
+                            }, true);
+                            syncSw();
+                        }
+                        card.appendChild(row);
+                    }
+                }
+                page.appendChild(group);
+                continue;
+            }
 
             if (g.keybinds) {
                 if (keybinds === null) send('crmnl-get-keybinds');
@@ -474,6 +618,7 @@
         const ours = document.getElementById('crmnl-page');
         if (!onCrmnlPage() || !container) {
             keybinds = null;
+            webmods = null;
             if (ours) ours.remove();
             document.querySelectorAll('[data-crmnl-hidden]').forEach((n) => {
                 n.style.display = '';

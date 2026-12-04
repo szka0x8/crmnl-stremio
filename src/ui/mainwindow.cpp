@@ -17,6 +17,7 @@
 #include "../updater/updater.h"
 #include "../utils/discord.h"
 #include "../utils/keybinds.h"
+#include "../utils/webmods.h"
 
 // Single-instance
 bool FocusExistingInstance(const std::wstring &protocolArg)
@@ -271,6 +272,14 @@ void HandleEvent(const std::string &ev, std::vector<std::string> &args)
                 ToggleFullScreen(g_hWnd, j["fullscreen"].get<bool>());
             }
         }
+    } else if (ev == "crmnl-get-webmods") {
+        SendToJS("crmnl-webmods", WebModsState());
+    } else if (ev == "crmnl-set-theme") {
+        SetWebModTheme(args.empty() ? "" : args[0]);
+    } else if (ev == "crmnl-set-mod") {
+        if (args.size() >= 2) SetWebModEnabled(args[0], args[1] == "1");
+    } else if (ev == "crmnl-set-script") {
+        if (args.size() >= 2) SetMpvScriptEnabled(args[0], args[1] == "1");
     } else if (ev == "crmnl-get-keybinds") {
         SendToJS("crmnl-keybinds", CollectMpvKeybinds());
     } else if (ev == "quit") {

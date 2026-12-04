@@ -1,0 +1,27 @@
+/**
+ * @name crmnl
+ * @description crmnl colors from crmnl/tokens/tokens.json, colors only
+ * @version 1.0.0
+ * @author szka0x8
+ */
+
+/* important so it beats stremio's built in theme stylesheet */
+:root {
+    --background-color-primary: #1c1c1c !important;        /* content */
+    --background-color-secondary: #181818 !important;      /* sidebar */
+    --foreground-color-primary: #e1e1e1 !important;        /* text_bright */
+    --foreground-color-secondary: #b5b5b5 !important;      /* text */
+    --surface-background-color: #2a2a2a !important;        /* check_bg */
+    --overlay-background-color: rgba(21, 21, 21, 0.85) !important; /* btn */
+    --modal-background-color: #181818 !important;          /* sidebar */
+    --drop-shadow-color: #323232 !important;               /* separator */
+    --accent-background-color: rgba(220, 53, 69, 0.79) !important; /* accent */
+    --accent-foreground-color: #ffffff !important;         /* check_mark */
+    --action-background-color: rgba(220, 53, 69, 0.79) !important; /* accent, toggles + play buttons */
+    --action-foreground-color: #ffffff !important;         /* check_mark */
+    --notice-color: #e0b13a !important;                    /* dot_warn */
+    --success-color: #46c35a !important;                   /* dot_on */
+    --warning-color: #e0b13a !important;                   /* dot_warn */
+    --danger-color: #dc3545 !important;                    /* dot_err */
+    --filters-color: rgba(220, 53, 69, 0.79) !important;   /* accent */
+}

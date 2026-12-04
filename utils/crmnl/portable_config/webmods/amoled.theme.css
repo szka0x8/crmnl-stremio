@@ -1,0 +1,38 @@
+/**
+ * @name Amoled Theme
+ * @description A theme that uses amoled pitch black color.
+ * @updateUrl https://raw.githubusercontent.com/REVENGE977/StremioAmoledTheme/main/amoled.theme.css
+ * @version 1.0.4-crmnl
+ * @author REVENGE977
+ */
+
+@font-face {
+    font-family: 'NotoColorEmoji';
+    src: url('https://cdn.jsdelivr.net/gh/googlefonts/noto-emoji@main/fonts/NotoColorEmoji.ttf') format('truetype');
+}
+
+body {
+    font-family: PlusJakartaSans, Arial, Helvetica, "NotoColorEmoji", "sans-serif" !important;
+}
+
+/* old ui (zaarrg web) */
+:root {
+    --primary-background-color: black;
+    --secondary-background-color: black;
+    --modal-background-color: black;
+}
+
+/* new ui (official web), important so it beats the built in theme stylesheet */
+:root {
+    --background-color-primary: black !important;
+    --background-color-secondary: black !important;
+    --modal-background-color: black !important;
+    --modal-backdrop-color: rgba(0, 0, 0, 0.7) !important;
+    /* same see-through + blur as stock, just black instead of navy */
+    --overlay-background-color: rgba(0, 0, 0, 0.65) !important;
+    --drop-shadow-color: black !important;
+}
+
+[class*="poster-image"]:hover {
+    cursor: pointer;
+}

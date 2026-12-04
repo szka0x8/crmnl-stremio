@@ -66,6 +66,8 @@ set(SOURCES
         src/utils/discord_rpc.cpp
         src/utils/keybinds.h
         src/utils/keybinds.cpp
+        src/utils/webmods.h
+        src/utils/webmods.cpp
 )
 
 add_executable(${PROJECT_NAME} WIN32 ${SOURCES})
