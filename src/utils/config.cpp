@@ -82,6 +82,11 @@ void LoadSettings()
     g_pauseOnMinimize = (GetPrivateProfileIntW(L"General", L"PauseOnMinimize", 1, iniPath.c_str()) == 1);
     g_pauseOnLostFocus = (GetPrivateProfileIntW(L"General", L"PauseOnLostFocus", 0, iniPath.c_str()) == 1);
     g_isRpcOn = (GetPrivateProfileIntW(L"General", L"DiscordRPC", 1, iniPath.c_str()) == 1);
+    wchar_t urlBuffer[1024];
+    GetPrivateProfileStringW(L"General", L"WebUIUrl", L"", urlBuffer, _countof(urlBuffer), iniPath.c_str());
+    if (urlBuffer[0] != L'\0') {
+        g_webuiUrls.insert(g_webuiUrls.begin(), urlBuffer);
+    }
     //Mpv
     wchar_t voBuffer[32];
     GetPrivateProfileStringW(L"MPV", L"VideoOutput", L"gpu-next", voBuffer, 32, iniPath.c_str());

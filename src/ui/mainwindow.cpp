@@ -92,6 +92,12 @@ void ToggleFullScreen(HWND hWnd, bool enable)
         SetWindowPlacement(hWnd,&prevPlc);
         SetWindowPos(hWnd,nullptr,0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_FRAMECHANGED|SWP_SHOWWINDOW);
     }
+
+    nlohmann::json vis;
+    vis["visible"] = true;
+    vis["visibility"] = 1;
+    vis["isFullscreen"] = enable;
+    SendToJS("win-visibility-changed", vis);
 }
 
 // Dark/Light theme
@@ -120,9 +126,9 @@ void SendToJS(const std::string &eventName, const nlohmann::json &eventData)
 
     msg["args"]   = { eventName, eventData };
 
-    // Serialize to wstring + Post
-    std::string payload = msg.dump();
-    std::wstring wpayload(payload.begin(), payload.end());
+    if(!g_webview) return;
+    std::string payload = msg.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+    std::wstring wpayload = Utf8ToWstring(payload);
     g_webview->PostWebMessageAsString(wpayload.c_str());
 
 #ifdef DEBUG_LOG
@@ -255,6 +261,17 @@ void HandleEvent(const std::string &ev, std::vector<std::string> &args)
         }
     } else if (ev == "activity") {
         SetDiscordPresenceFromArgs(args);
+    } else if (ev.rfind("discord-", 0) == 0) {
+        HandleDiscordShellEvent(ev, args);
+    } else if (ev == "win-set-visibility") {
+        if (!args.empty()) {
+            auto j = nlohmann::json::parse(args[0], nullptr, false);
+            if (j.is_object() && j.contains("fullscreen") && j["fullscreen"].is_boolean()) {
+                ToggleFullScreen(g_hWnd, j["fullscreen"].get<bool>());
+            }
+        }
+    } else if (ev == "quit") {
+        PostMessage(g_hWnd, WM_COMMAND, ID_TRAY_QUIT, 0);
     } else {
         std::cout<<"Unknown event="<<ev<<"\n";
     }
@@ -300,15 +317,16 @@ void HandleInboundJSON(const std::string &msg)
             transportObj["methods"] = methods;
             root["data"]["transport"] = transportObj;
 
-            std::string payload = root.dump();
-            std::wstring wpayload(payload.begin(), payload.end());
+            std::string payload = root.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
+            std::wstring wpayload = Utf8ToWstring(payload);
             g_webview->PostWebMessageAsString(wpayload.c_str());
             return;
         }
 
-        if (type == 6 && j.contains("method"))
+        // old web sends method, upstream web just sends args
+        if (type == 6)
         {
-            std::string methodName = j["method"].get<std::string>();
+            std::string methodName = (j.contains("method") && j["method"].is_string()) ? j["method"].get<std::string>() : "onEvent";
             if (methodName == "handleInboundJSON" || methodName == "onEvent")
             {
                 if (j["args"].is_array() && !j["args"].empty())
