@@ -245,151 +245,330 @@
     setInterval(updateDiscord, 3000);
     updateDiscord();
 
-    // crmnl settings window, opened from an extra entry in stremio's settings menu
-    const css = `
-#crmnl-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
-  background:var(--modal-backdrop-color,rgba(0,0,0,.6))}
-#crmnl-modal .crmnl-panel{width:min(34rem,92vw);max-height:85vh;overflow-y:auto;padding:2rem;border-radius:var(--border-radius,.75rem);
-  background:var(--modal-background-color,#0f0d20);color:var(--foreground-color-primary,#fff);box-shadow:0 1rem 3rem rgba(0,0,0,.5)}
-#crmnl-modal h2{margin:0 0 .25rem;font-size:1.5rem}
-#crmnl-modal .crmnl-sub{opacity:.6;font-size:.9rem;margin-bottom:1.5rem}
-#crmnl-modal .crmnl-group{margin-top:1.25rem;font-size:.8125rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;opacity:.6}
-#crmnl-modal .crmnl-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.9rem 0;
-  border-bottom:1px solid var(--surface-background-color,rgba(255,255,255,.05))}
-#crmnl-modal .crmnl-row .crmnl-desc{opacity:.6;font-size:.85rem;margin-top:.2rem}
-#crmnl-modal .crmnl-row.crmnl-off{opacity:.4;pointer-events:none}
-#crmnl-modal .crmnl-switch{flex:none;width:2.75rem;height:1.5rem;border-radius:1rem;position:relative;cursor:pointer;
-  background:var(--surface-background-color,rgba(255,255,255,.1));transition:background .15s}
-#crmnl-modal .crmnl-switch::after{content:'';position:absolute;top:.2rem;left:.2rem;width:1.1rem;height:1.1rem;border-radius:50%;
-  background:var(--foreground-color-primary,#fff);transition:transform .15s}
-#crmnl-modal .crmnl-switch.on{background:var(--accent-background-color,#7b5bf5)}
-#crmnl-modal .crmnl-switch.on::after{transform:translateX(1.25rem)}
-#crmnl-modal .crmnl-close{margin-top:1.5rem;padding:.7rem 1.5rem;border:none;border-radius:2rem;cursor:pointer;font:inherit;
-  background:var(--accent-background-color,#7b5bf5);color:var(--accent-foreground-color,#fff)}
+    // crmnl logo, used as a mask so it takes the text color like stremio's icons
+    const LOGO = 'data:image/png;base64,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';
+    const logoCss = `
+.crmnl-logo{display:block;flex:none;aspect-ratio:298/96;background-color:currentColor;
+  -webkit-mask:url(${LOGO}) center/contain no-repeat;mask:url(${LOGO}) center/contain no-repeat}
+.crmnl-logo-nav{height:1.15rem;margin-left:2px;color:var(--foreground-color-primary,#fff);opacity:.9}
+.crmnl-logo-menu{height:1.35rem}
+[class^="brand-"]:has(> .crmnl-logo),[class*=" brand-"]:has(> .crmnl-logo){width:auto !important;padding:0 1.25rem}
+[class^="brand-"] > .crmnl-logo-nav,[class*=" brand-"] > .crmnl-logo-nav{height:1rem}
 `;
-    const injectCss = () => {
-        if (document.getElementById('crmnl-css') || !document.head) return;
+    const injectLogoCss = () => {
+        if (document.getElementById('crmnl-logo-css') || !document.head) return;
         const st = document.createElement('style');
-        st.id = 'crmnl-css';
-        st.textContent = css;
+        st.id = 'crmnl-logo-css';
+        st.textContent = logoCss;
         document.head.appendChild(st);
     };
 
-    const el = (tag, cls, text) => {
-        const e = document.createElement(tag);
-        if (cls) e.className = cls;
-        if (text != null) e.textContent = text;
-        return e;
+    const makeLogo = (cls) => {
+        const span = document.createElement('span');
+        span.className = 'crmnl-logo ' + cls;
+        span.setAttribute('aria-label', 'crmnl');
+        return span;
     };
+
+    // swap the stremio symbol in the nav bars for the crmnl wordmark
+    const syncNavLogo = () => {
+        injectLogoCss();
+        document.querySelectorAll('nav [class*="logo-container"] > img, [class^="brand-"] > img[class*="symbol"], [class*=" brand-"] > img[class*="symbol"]').forEach((img) => {
+            if (img.hasAttribute('data-crmnl-logo')) return;
+            img.setAttribute('data-crmnl-logo', '');
+            img.style.display = 'none';
+            img.after(makeLogo('crmnl-logo-nav'));
+        });
+    };
+
+    // crmnl settings page, lives inside stremio's settings as its own menu entry
+    // stremio has no route for it, so it borrows the device page (#/settings/device?crmnl)
+    // and swaps the content with our own rows built from copies of stremio's elements
+    const PAGE_HOST = 'device';
+    const PAGE_HREF = '#/settings/' + PAGE_HOST + '?crmnl';
+    const onCrmnlPage = () => /^\/settings\/[^?]*\?(.*&)?crmnl/.test(route());
 
     const shellVersion = () => {
         const m = navigator.userAgent.match(/StremioShell\/([^\s]+)/);
         return m ? m[1] : 'unknown';
     };
 
-    const rows = [
-        { group: 'Discord' },
-        { key: 'discord', label: 'Discord Rich Presence', desc: 'Show what you watch on your Discord profile' },
-        { key: 'discordBrowsing', label: 'Browsing status', desc: 'Also show when you are in library, discover, details etc.', needs: 'discord' },
-        { key: 'discordButtons', label: 'Buttons', desc: 'More Details (IMDb) and Watch on Stremio buttons', needs: 'discord' },
+    const pageDef = [
+        {
+            title: 'Discord',
+            rows: [
+                { key: 'discord', label: 'Discord Rich Presence', desc: 'Show what you watch on your Discord profile' },
+                { key: 'discordBrowsing', label: 'Browsing status', desc: 'Also show library, discover, details and so on', needs: 'discord' },
+                { key: 'discordButtons', label: 'Buttons', desc: 'More Details (IMDb) and Watch on Stremio, only others can see them', needs: 'discord' },
+            ],
+        },
+        {
+            title: 'Player keybinds',
+            desc: 'From input.conf and your mpv scripts, works in the player',
+            keybinds: true,
+            rows: [],
+        },
+        {
+            title: 'About',
+            rows: [
+                { info: 'Shell version', value: () => shellVersion() },
+            ],
+        },
     ];
 
-    const openModal = () => {
-        injectCss();
-        if (document.getElementById('crmnl-modal')) return;
-        const modal = el('div');
-        modal.id = 'crmnl-modal';
-        const panel = el('div', 'crmnl-panel');
-        modal.appendChild(panel);
+    let keybinds = null;
+    const keyLabel = (k) => k.split('+').filter(Boolean).map((p) => {
+        const u = p.toUpperCase();
+        const names = { CTRL: 'Ctrl', ALT: 'Alt', SHIFT: 'Shift', META: 'Win', TAB: 'Tab', SPACE: 'Space', ENTER: 'Enter', ESC: 'Esc', BS: 'Backspace' };
+        return names[u] || (p.length === 1 ? p.toUpperCase() : p);
+    });
 
-        const render = () => {
-            panel.textContent = '';
-            panel.appendChild(el('h2', null, 'crmnl'));
-            panel.appendChild(el('div', 'crmnl-sub', 'crmnl-stremio shell ' + shellVersion()));
-            for (const r of rows) {
-                if (r.group) {
-                    panel.appendChild(el('div', 'crmnl-group', r.group));
-                    continue;
-                }
-                const row = el('div', 'crmnl-row' + (r.needs && !settings[r.needs] ? ' crmnl-off' : ''));
-                const text = el('div');
-                text.appendChild(el('div', null, r.label));
-                if (r.desc) text.appendChild(el('div', 'crmnl-desc', r.desc));
-                const sw = el('div', 'crmnl-switch' + (settings[r.key] ? ' on' : ''));
-                sw.onclick = () => {
-                    settings[r.key] = !settings[r.key];
-                    saveSettings();
-                    lastActivity = '';
-                    watchKey = '';
-                    updateDiscord();
-                    render();
-                };
-                row.appendChild(text);
-                row.appendChild(sw);
-                panel.appendChild(row);
-            }
-            const close = el('button', 'crmnl-close', 'Done');
-            close.onclick = closeModal;
-            panel.appendChild(close);
-        };
+    ipc.addEventListener('message', (e) => {
+        let msg;
+        try {
+            msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+        } catch (_) {
+            return;
+        }
+        if (!msg || msg.type !== 1 || !Array.isArray(msg.args) || msg.args[0] !== 'crmnl-keybinds') return;
+        keybinds = Array.isArray(msg.args[1]) ? msg.args[1] : [];
+        const ours = document.getElementById('crmnl-page');
+        if (ours) ours.remove();
+        syncPage();
+    });
 
-        const closeModal = () => {
-            modal.remove();
-            document.removeEventListener('keydown', onKey, true);
-        };
-        const onKey = (e) => {
-            if (e.key === 'Escape') {
-                e.stopImmediatePropagation();
-                closeModal();
-            }
-        };
-        modal.addEventListener('mousedown', (e) => { if (e.target === modal) closeModal(); });
-        document.addEventListener('keydown', onKey, true);
-        render();
-        document.body.appendChild(modal);
+    const setText = (node, text) => {
+        if (node) node.textContent = text;
     };
 
-    // clone a stremio menu group so it looks native
-    const addMenuEntry = () => {
-        if (!route().startsWith('/settings')) return;
+    const buildPage = (host) => {
+        const page = host.cloneNode(true);
+        page.id = 'crmnl-page';
+        page.removeAttribute('data-row');
+        page.removeAttribute('data-crmnl-hidden');
+        page.style.display = '';
+
+        const head = page.querySelector('[class*="head"]');
+        setText(head && head.querySelector('h1'), 'crmnl');
+        if (head) Array.from(head.children).forEach((c) => { if (c.tagName !== 'H1') c.remove(); });
+
+        const groupTpl = host.querySelector('section[class*="group"]');
+        const toggleRowTpl = host.querySelector('[data-row] [role="switch"]') && host.querySelector('[data-row] [role="switch"]').closest('[data-row]');
+        Array.from(page.children).forEach((c) => {
+            if (c !== head && !(c.matches && c.matches('[class*="back"]'))) c.remove();
+        });
+        if (!groupTpl || !toggleRowTpl) return page;
+
+        for (const g of pageDef) {
+            const group = groupTpl.cloneNode(true);
+            group.setAttribute('aria-label', g.title);
+            group.removeAttribute('data-row');
+            setText(group.querySelector('h2'), g.title);
+            group.querySelectorAll('[class*="supporters"], p[class*="description"]').forEach((n) => n.remove());
+            if (g.desc) {
+                const d = document.createElement('p');
+                d.textContent = g.desc;
+                d.style.cssText = 'margin:.25rem 0 .75rem;opacity:.6;font-size:.875rem';
+                const heading = group.querySelector('[class*="heading"]');
+                if (heading) heading.after(d);
+            }
+            const card = group.querySelector('[class*="card"]');
+            if (!card) continue;
+            card.textContent = '';
+
+            if (g.keybinds) {
+                if (keybinds === null) send('crmnl-get-keybinds');
+                const list = keybinds || [];
+                if (!list.length) {
+                    const row = toggleRowTpl.cloneNode(true);
+                    row.querySelectorAll('[class*="supporters"], svg[class*="icon"]').forEach((n) => n.remove());
+                    setText(row.querySelector('[class*="label"]'), keybinds === null ? 'Loading…' : 'No keybinds found');
+                    const c = row.querySelector('[class*="control"]');
+                    if (c) c.textContent = '';
+                    card.appendChild(row);
+                }
+                for (const kb of list) {
+                    const row = toggleRowTpl.cloneNode(true);
+                    row.setAttribute('data-row', 'crmnl-kb-' + kb.key);
+                    row.removeAttribute('tabindex');
+                    row.querySelectorAll('[class*="supporters"], svg[class*="icon"]').forEach((n) => n.remove());
+                    const labelEl = row.querySelector('[class*="label"]');
+                    setText(labelEl, kb.label);
+                    if (labelEl && labelEl.parentElement && kb.source) {
+                        const d = document.createElement('p');
+                        d.textContent = kb.source;
+                        d.style.cssText = 'margin:.25rem 0 0;opacity:.5;font-size:.8rem';
+                        labelEl.parentElement.appendChild(d);
+                    }
+                    const control = row.querySelector('[class*="control"]');
+                    if (control) {
+                        control.textContent = '';
+                        control.style.cssText = 'display:flex;gap:.35rem;align-items:center';
+                        keyLabel(kb.key).forEach((k) => {
+                            const chip = document.createElement('kbd');
+                            chip.textContent = k;
+                            chip.style.cssText = 'font:inherit;font-size:.85rem;padding:.25rem .6rem;border-radius:.4rem;' +
+                                'background:var(--surface-background-color,rgba(255,255,255,.08));color:var(--foreground-color-primary,#fff)';
+                            control.appendChild(chip);
+                        });
+                    }
+                    card.appendChild(row);
+                }
+                page.appendChild(group);
+                continue;
+            }
+
+            for (const r of g.rows) {
+                const row = toggleRowTpl.cloneNode(true);
+                row.setAttribute('data-row', 'crmnl-' + (r.key || r.info));
+                row.removeAttribute('tabindex');
+                row.querySelectorAll('[class*="supporters"], svg[class*="icon"]').forEach((n) => n.remove());
+                const labelEl = row.querySelector('[class*="label"]');
+                setText(labelEl, r.label || r.info);
+                const text = labelEl && labelEl.parentElement;
+                if (text && r.desc) {
+                    const d = document.createElement('p');
+                    d.textContent = r.desc;
+                    d.style.cssText = 'margin:.25rem 0 0;opacity:.6;font-size:.875rem';
+                    text.appendChild(d);
+                }
+                const control = row.querySelector('[class*="control"]');
+                const sw = row.querySelector('[role="switch"]');
+
+                if (r.info) {
+                    if (control) {
+                        control.textContent = r.value();
+                        control.style.opacity = '.6';
+                    }
+                } else if (sw) {
+                    const sync = () => {
+                        sw.setAttribute('aria-checked', String(!!settings[r.key]));
+                        sw.classList.toggle('checked', !!settings[r.key]);
+                        const off = r.needs && !settings[r.needs];
+                        row.style.opacity = off ? '.4' : '';
+                        row.style.pointerEvents = off ? 'none' : '';
+                    };
+                    sw.removeAttribute('aria-label');
+                    sw.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopImmediatePropagation();
+                        settings[r.key] = !settings[r.key];
+                        saveSettings();
+                        lastActivity = '';
+                        watchKey = '';
+                        updateDiscord();
+                        page.querySelectorAll('[data-row^="crmnl-"]').forEach((n) => n.__crmnlSync && n.__crmnlSync());
+                    }, true);
+                    row.__crmnlSync = sync;
+                    sync();
+                }
+                card.appendChild(row);
+            }
+            page.appendChild(group);
+        }
+        return page;
+    };
+
+    const syncPage = () => {
+        const container = document.querySelector('[class*="page-container"]');
+        const ours = document.getElementById('crmnl-page');
+        if (!onCrmnlPage() || !container) {
+            keybinds = null;
+            if (ours) ours.remove();
+            document.querySelectorAll('[data-crmnl-hidden]').forEach((n) => {
+                n.style.display = '';
+                n.removeAttribute('data-crmnl-hidden');
+            });
+            return;
+        }
+        const host = Array.from(container.children).find((c) => c.id !== 'crmnl-page');
+        if (!host) return;
+        if (!host.hasAttribute('data-crmnl-hidden')) {
+            host.setAttribute('data-crmnl-hidden', '');
+            host.style.display = 'none';
+        }
+        if (!ours || ours.parentElement !== container) {
+            if (ours) ours.remove();
+            container.appendChild(buildPage(host));
+        }
+    };
+
+    // clone a stremio menu group/item so it looks native
+    const syncMenu = () => {
         const nav = document.querySelector('nav[class*="menu"]');
-        if (!nav || nav.querySelector('#crmnl-menu')) return;
-        const groups = nav.querySelectorAll(':scope > div[class*="group"]');
-        if (!groups.length) return;
-        const group = groups[groups.length - 1].cloneNode(true);
-        group.id = 'crmnl-menu';
-        const items = group.querySelectorAll('a, [class*="item"]');
-        const label = group.querySelector('[class*="label"]');
-        if (label) label.textContent = 'crmnl';
-        const item = group.querySelector('a[href]') || items[0];
-        if (!item) return;
-        Array.from(group.children).forEach((c) => { if (c !== label && c !== item) c.remove(); });
-        item.removeAttribute('href');
-        item.removeAttribute('aria-current');
-        item.className = String(item.className).split(/\s+/).filter((c) => !/^selected/.test(c)).join(' ');
-        item.title = 'crmnl';
-        const itemLabel = item.querySelector('[class*="item-label"]');
-        if (itemLabel) itemLabel.textContent = 'crmnl';
-        item.style.cursor = 'pointer';
-        item.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            openModal();
-        }, true);
-        nav.appendChild(group);
+        if (!nav) return;
+        let group = nav.querySelector('#crmnl-menu');
+        if (!group) {
+            const groups = nav.querySelectorAll(':scope > div[class*="group"]');
+            if (!groups.length) return;
+            const tpl = groups[groups.length - 1];
+            const tplItem = tpl.querySelector('a[href]');
+            const tplLabel = tpl.querySelector(':scope > [class*="label"]');
+            if (!tplItem) return;
+            group = tpl.cloneNode(false);
+            group.id = 'crmnl-menu';
+            if (tplLabel) {
+                const l = tplLabel.cloneNode(true);
+                l.textContent = 'crmnl';
+                group.appendChild(l);
+            }
+            const item = tplItem.cloneNode(true);
+            item.id = 'crmnl-menu-item';
+            item.setAttribute('href', PAGE_HREF);
+            item.title = 'crmnl';
+            setText(item.querySelector('[class*="item-label"]'), 'crmnl');
+            const icon = item.querySelector('svg');
+            if (icon) icon.remove();
+            const itemLabel = item.querySelector('[class*="item-label"]');
+            if (itemLabel) itemLabel.replaceWith(makeLogo('crmnl-logo-menu'));
+            injectLogoCss();
+            group.appendChild(item);
+            nav.appendChild(group);
+        } else if (group !== nav.lastElementChild) {
+            nav.appendChild(group);
+        }
+
+        // move the selected look from the host page item to ours
+        const item = group.querySelector('#crmnl-menu-item');
+        const anySelected = nav.querySelector('a[aria-current="page"]');
+        const selectedCls = anySelected ? String(anySelected.className).split(/\s+/).find((c) => /^selected/.test(c)) : null;
+        const hostItem = nav.querySelector('a[href="#/settings/' + PAGE_HOST + '"]');
+        if (onCrmnlPage()) {
+            if (selectedCls) {
+                item.classList.add(selectedCls);
+                if (hostItem) hostItem.classList.remove(selectedCls);
+            }
+            if (item.getAttribute('aria-current') !== 'page') item.setAttribute('aria-current', 'page');
+        } else {
+            Array.from(item.classList).filter((c) => /^selected/.test(c)).forEach((c) => item.classList.remove(c));
+            if (item.hasAttribute('aria-current')) item.removeAttribute('aria-current');
+        }
+    };
+
+    const sync = () => {
+        syncNavLogo();
+        if (!route().startsWith('/settings')) {
+            const ours = document.getElementById('crmnl-page');
+            if (ours) ours.remove();
+            return;
+        }
+        syncMenu();
+        syncPage();
     };
 
     const startObserver = () => {
         let queued = false;
-        new MutationObserver(() => {
+        new MutationObserver((muts) => {
             if (queued) return;
+            if (muts.every((m) => m.target.closest && m.target.closest('#crmnl-page'))) return;
             queued = true;
             requestAnimationFrame(() => {
                 queued = false;
-                addMenuEntry();
+                sync();
             });
-        }).observe(document.documentElement, { childList: true, subtree: true });
-        addMenuEntry();
+        }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-current'] });
+        window.addEventListener('hashchange', sync);
+        sync();
     };
     if (document.documentElement) startObserver();
     else document.addEventListener('DOMContentLoaded', startObserver);

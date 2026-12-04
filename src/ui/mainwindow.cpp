@@ -16,6 +16,7 @@
 #include "../webview/webview.h"
 #include "../updater/updater.h"
 #include "../utils/discord.h"
+#include "../utils/keybinds.h"
 
 // Single-instance
 bool FocusExistingInstance(const std::wstring &protocolArg)
@@ -270,6 +271,8 @@ void HandleEvent(const std::string &ev, std::vector<std::string> &args)
                 ToggleFullScreen(g_hWnd, j["fullscreen"].get<bool>());
             }
         }
+    } else if (ev == "crmnl-get-keybinds") {
+        SendToJS("crmnl-keybinds", CollectMpvKeybinds());
     } else if (ev == "quit") {
         PostMessage(g_hWnd, WM_COMMAND, ID_TRAY_QUIT, 0);
     } else {

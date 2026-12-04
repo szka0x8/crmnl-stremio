@@ -3,6 +3,6 @@
 
 #define IDR_MAINFRAME 101
 
-IDR_MAINFRAME ICON "images/stremio2.ico"
-IDR_SPLASH_PNG RCDATA "images/stremio.png"
+IDR_MAINFRAME ICON "images/crmnl.ico"
+IDR_SPLASH_PNG RCDATA "images/crmnl-splash.png"
 IDR_CRMNL_JS RCDATA "src/web/crmnl.js"
