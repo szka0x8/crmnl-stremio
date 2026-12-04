@@ -1,0 +1,2 @@
+# signed update files must reach github byte for byte
+version/*.json -text

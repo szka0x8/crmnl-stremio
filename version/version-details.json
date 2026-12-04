@@ -1,17 +1,9 @@
 {
   "shellVersion": "5.0.22",
   "files": {
-    "windows-x64": {
-      "url": "https://github.com/Zaarrg/stremio-desktop-v5/releases/download/5.0.0-beta.22/Stremio.5.0.22-x64.exe",
-      "checksum": "b07653307e87681269c4e68628cfc71f0075c0c4d39fa1a292c6870f936b4dc4"
-    },
-    "windows-x86": {
-      "url": "https://github.com/Zaarrg/stremio-desktop-v5/releases/download/5.0.0-beta.22/Stremio.5.0.22-x86.exe",
-      "checksum": "a2c68eb218479751c9aed532b2456de1b32df3bd2ed9c939a0ca044ffa57d128"
-    },
     "server.js": {
-      "url": "https://dl.strem.io/server/v4.20.15/desktop/server.js",
-      "checksum": "fcc4c5e620effda04c9e1d29a76aa087ec86fd08a747cdcbdccc5bb8f0ec4818"
+      "url": "https://raw.githubusercontent.com/Stremio/stremio-shell-ng/1d4d5fc8dae334f5722e5fe2ded6d390f8768bd9/server.js",
+      "checksum": "0a69dfdac6e08845bac3c33fe89c25f14c8c299d8f2bb2744576495a60dc43e8"
     }
   }
 }
