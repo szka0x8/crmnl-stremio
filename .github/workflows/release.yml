@@ -80,7 +80,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          name: crmnl-stremio ${{ steps.version.outputs.version }}
+          name: crmnlStremio ${{ steps.version.outputs.version }}
           files: dist/*-setup.exe
 
       - name: upload build

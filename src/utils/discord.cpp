@@ -31,7 +31,7 @@ void Discord_Error(int errorCode, const char* message) {
 
 static constexpr const char* kDiscordAppId = "1578538038689136680";
 static constexpr const char* kCrmnlLogo = "https://raw.githubusercontent.com/szka0x8/crmnl-stremio/webview-windows/images/crmnl-discord.png";
-static constexpr const char* kCrmnlName = "crmnl-stremio";
+static constexpr const char* kCrmnlName = "crmnlStremio";
 static constexpr const char* kCrmnlRepo = "https://github.com/szka0x8/crmnl-stremio";
 
 void InitializeDiscord()

@@ -2,7 +2,7 @@
   <img src="images/crmnl-discord.png" alt="crmnl" width="140" />
 </p>
 
-<h1 align="center">crmnl-stremio</h1>
+<h1 align="center">crmnlStremio</h1>
 
 <p align="center">A Windows desktop build of Stremio that runs the official web UI and adds features on top: themes, mods, library folders, mpv scripts and a better Discord presence.</p>
 
@@ -18,7 +18,7 @@
 
 ## What it is
 
-crmnl-stremio is a native Windows shell (C++, WebView2, libmpv) around the **official** [Stremio web UI](https://web.stremio.com). You always get the newest Stremio interface straight from Stremio, and the shell adds its own features through an injected script (`crmnl.js`) and the native side.
+crmnlStremio is a native Windows shell (C++, WebView2, libmpv) around the **official** [Stremio web UI](https://web.stremio.com). You always get the newest Stremio interface straight from Stremio, and the shell adds its own features through an injected script (`crmnl.js`) and the native side.
 
 It started as a fork of [Zaarrg's Stremio Community v5](https://github.com/Zaarrg/stremio-community-v5) and has since been reworked: official web UI instead of a patched one, a new Discord client, its own settings page, its own updater signing and a new build setup.
 
@@ -62,7 +62,7 @@ It started as a fork of [Zaarrg's Stremio Community v5](https://github.com/Zaarr
 2. Run it. If Windows SmartScreen shows up, click **More info → Run anyway** (the installer isn't code-signed)
 3. Start **Stremio** from the Start menu or the desktop
 
-The app installs to `%LOCALAPPDATA%\Programs\LNV\Stremio-5`. It's named "Stremio" in Windows so it's easy to find. The window itself says crmnl-stremio.
+The app installs to `%LOCALAPPDATA%\Programs\LNV\Stremio-5`. It's named "Stremio" in Windows so it's easy to find. The window itself says crmnlStremio.
 
 Don't install **Stremio Service** next to it. The app already runs its own streaming server, and two servers fight over the same port.
 

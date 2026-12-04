@@ -46,7 +46,7 @@ const pageDef = [
     {
         title: 'About',
         rows: [
-            { info: 'Shell version', value: () => shellVersion() },
+            { info: 'crmnlStremio version', value: () => shellVersion() },
         ],
     },
 ];

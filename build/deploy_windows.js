@@ -110,8 +110,9 @@ function tempDir(name) {
 }
 
 function extractZip(zip, dest) {
-    // powershell ships with windows, no extra tools needed for zips
-    execFileSync('powershell', ['-NoProfile', '-Command', `Expand-Archive -LiteralPath '${zip}' -DestinationPath '${dest}' -Force`], { stdio: 'inherit' });
+    // windows' own tar handles zips, powershell's Expand-Archive breaks on github runners
+    const tar = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
+    execFileSync(tar, ['-xf', zip, '-C', dest], { stdio: 'inherit' });
 }
 
 function findFirst(paths) {

@@ -26,7 +26,7 @@ using json = nlohmann::json;
 // -----------------------------------------------------------------------------
 // App info
 // -----------------------------------------------------------------------------
-#define APP_TITLE "crmnl-stremio"
+#define APP_TITLE "crmnlStremio"
 #define APP_NAME  "Stremio"
 #define APP_CLASS L"Stremio"
 #ifndef APP_VERSION
