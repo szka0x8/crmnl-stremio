@@ -1,0 +1,11 @@
+{
+  "name": "crmnl-stremio",
+  "version-string": "5.0.22",
+  "dependencies": [
+    "openssl",
+    "nlohmann-json",
+    "webview2-sdk",
+    "curl"
+  ],
+  "builtin-baseline": "e847a87ca2cf996c461f2c9d58f7ed0c53872649"
+}

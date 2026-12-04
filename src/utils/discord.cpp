@@ -48,6 +48,7 @@ static void SetDiscordWatchingPresence(
     // 12: watch on stremio button link (stremio link) (Optional)
     DiscordRichPresence discordPresence{};
     memset(&discordPresence, 0, sizeof(discordPresence));
+    std::string state;
 
     discordPresence.type = DISCORD_ACTIVITY_TYPE_WATCHING;
 
@@ -73,7 +74,7 @@ static void SetDiscordWatchingPresence(
 
         if (args[1] == "series") {
             // Series-specific fields
-            std::string state = args[5] + " (S" + args[3] + "-E" + args[4] + ")";
+            state = args[5] + " (S" + args[3] + "-E" + args[4] + ")";
             discordPresence.state = state.c_str();
 
             if (!args[6].empty()) {
@@ -130,7 +131,7 @@ static void SetDiscordDiscoverPresence(const char *const details, const char *co
     discordPresence.type = DISCORD_ACTIVITY_TYPE_WATCHING;
     discordPresence.state = state;
     discordPresence.details = details;
-    discordPresence.largeImageKey = "https://raw.githubusercontent.com/Stremio/stremio-web/refs/heads/development/images/icon.png";
+    discordPresence.largeImageKey = "https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon.png";
     discordPresence.largeImageText = "Stremio";
     Discord_UpdatePresence(&discordPresence);
 }

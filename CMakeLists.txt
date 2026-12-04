@@ -14,20 +14,18 @@ if(CMAKE_SIZEOF_VOID_P EQUAL 8)
     set(MPV_LIBRARY "${CMAKE_CURRENT_SOURCE_DIR}/deps/libmpv/x86_64/mpv.lib")
     set(MPV_DLL "${CMAKE_CURRENT_SOURCE_DIR}/deps/libmpv/x86_64/libmpv-2.dll")
 
-    set(DISCORD_LIB "${CMAKE_CURRENT_SOURCE_DIR}/deps/discord-rpc/win64-static/lib/discord-rpc.lib")
-    set(DISCORD_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/discord-rpc/win64-static/include")
 else()
     # 32-bit architecture
     set(MPV_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/libmpv/i686/include")
     set(MPV_LIBRARY "${CMAKE_CURRENT_SOURCE_DIR}/deps/libmpv/i686/mpv.lib")
     set(MPV_DLL "${CMAKE_CURRENT_SOURCE_DIR}/deps/libmpv/i686/libmpv-2.dll")
 
-    set(DISCORD_LIB "${CMAKE_CURRENT_SOURCE_DIR}/deps/discord-rpc/win32-static/lib/discord-rpc.lib")
-    set(DISCORD_INCLUDE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/deps/discord-rpc/win32-static/include")
 endif()
 
-include_directories(${DISCORD_INCLUDE_DIR})
 include_directories(${MPV_INCLUDE_DIR})
+
+include_directories(${MPV_INCLUDE_DIR})
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src/utils)
 
 find_package(OpenSSL REQUIRED)
 find_package(CURL REQUIRED)
@@ -64,6 +62,8 @@ set(SOURCES
         src/utils/extensions.h
         src/utils/discord.cpp
         src/utils/discord.h
+        src/utils/discord_rpc.h
+        src/utils/discord_rpc.cpp
 )
 
 add_executable(${PROJECT_NAME} WIN32 ${SOURCES})
@@ -82,7 +82,6 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
         OpenSSL::Crypto
         CURL::libcurl
         ${MPV_LIBRARY}
-        ${DISCORD_LIB}
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE DEBUG_LOG)
@@ -92,4 +91,4 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${MPV_DLL}"
         $<TARGET_FILE_DIR:${PROJECT_NAME}>
-)
+)
