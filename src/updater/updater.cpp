@@ -116,7 +116,10 @@ static bool VerifySignature(const std::string& data, const std::string& signatur
     return result;
 }
 
-void RunAutoUpdaterOnce()
+// shell updates would install zaarrg's build over ours, off until we have our own releases
+static constexpr bool kShellUpdates = false;
+
+static void RunAutoUpdaterOnceImpl()
 {
     g_updaterRunning = true;
     std::cout<<"Checking for Updates.\n";
@@ -163,7 +166,7 @@ void RunAutoUpdaterOnce()
     std::filesystem::create_directories(tempDir);
 
     // handle full update
-    if(needsFullUpdate || g_autoupdaterForceFull) {
+    if(kShellUpdates && (needsFullUpdate || g_autoupdaterForceFull)) {
         bool allDownloadsSuccessful = true;
         // check architecture
         std::string key = "windows";
@@ -229,7 +232,7 @@ void RunAutoUpdaterOnce()
     }
 
     // partial update
-    if(!needsFullUpdate) {
+    if(!kShellUpdates || !needsFullUpdate) {
         std::wstring exeDir;
         {
             wchar_t pathBuf[MAX_PATH];
@@ -266,6 +269,17 @@ void RunAutoUpdaterOnce()
     }
 
     std::cout<<"[UPDATER]: Update check done!\n";
+}
+
+void RunAutoUpdaterOnce()
+{
+    try {
+        RunAutoUpdaterOnceImpl();
+    } catch(const std::exception& e) {
+        AppendToCrashLog(std::string("[UPDATER]: ") + e.what());
+    } catch(...) {
+        AppendToCrashLog("[UPDATER]: unknown error");
+    }
 }
 
 void RunInstallerAndExit()
