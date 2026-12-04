@@ -1,159 +1,86 @@
-
 # Building on Windows
 
----
+## What you need
 
-## 🚀 Quick Overview
+- [Visual Studio 2026](https://visualstudio.microsoft.com/) (Community is fine) with:
+  - **Desktop development with C++**
+  - **C++ CMake tools for Windows**
+  - **vcpkg package manager** (individual component)
+- [Git](https://git-scm.com/download/win)
+- [Node.js](https://nodejs.org/) (LTS), for the deploy and signing scripts
+- [7-Zip](https://www.7-zip.org/), to unpack libmpv and to bundle thumbfast
+- [NSIS](https://nsis.sourceforge.io/), only if you want to build the installer
 
-This guide walks you through the process of building Stremio on Windows. Follow the steps carefully to set up the environment, build dependencies, and compile the project.
+vcpkg runs in manifest mode (`vcpkg.json`), so you don't install packages by hand. The first configure pulls `webview2-sdk`, `openssl`, `curl` and `nlohmann-json` for `x64-windows-static`. That takes a while the first time.
 
----
+## 1. Clone
 
-## 🛠️ Requirements
-
-Ensure the following are installed on your system:
-
-- **Operating System**: Windows 7 or newer
-- **Utilities**: [7zip](https://www.7-zip.org/) or similar
-- **Tools**:
-    - [Git](https://git-scm.com/download/win)
-    - [Microsoft Visual Studio](https://visualstudio.microsoft.com/)
-    - [CMake](https://cmake.org/)
-    - [WebView2](https://developer.microsoft.com/de-de/microsoft-edge/webview2/?ch=1&form=MA13LH)
-    - [OpenSSL](https://slproweb.com/products/Win32OpenSSL.html)
-    - [Node.js](https://nodejs.org/)
-    - [FFmpeg](https://ffmpeg.org/download.html)
-    - [MPV](https://sourceforge.net/projects/mpv-player-windows/)
-
----
-
-## 📂 Setup Guide
-
-### 1️⃣ **Install Essential Tools**
-- **Git**: [Download](https://git-scm.com/download/win) and install.
-- **Visual Studio**: [Download Community 2022](https://visualstudio.microsoft.com/de/downloads/).
-- **Vcpkg**: [Download](https://github.com/microsoft/vcpkg)
-
----
-
-### 2️⃣ **Install dependency**
-
-
-1. Download vcpkg [here](https://github.com/microsoft/vcpkg).
-
-2. Install using vcpkg ``openssl:x64-windows-static``, ``nlohmann-json:x64-windows-static``, ``webview2:x64-windows-static`` and ``curl:x64-windows-static``
-
-> **⏳ Note:** To deploy x86 install the x86 versions of the dependencies above.
-
-
----
-
-### 3️⃣ **Prepare the MPV Library**
-
-- **Optional step as mpv is included as submodule:**
-  - Download the MPV library: [MPV libmpv](https://sourceforge.net/projects/mpv-player-windows/files/libmpv/).
-  - Use the `mpv-x86_64` version.
-> **⏳ Note:** The submodule https://github.com/Zaarrg/libmpv already includes .lib, just make sure to unzip the actual .dll for x64 systems.
----
-
-### 4️⃣ **Clone and Configure the Repository**
-
-1. Clone the repository:
-   ```cmd
-   git clone --recursive git@github.com:Zaarrg/stremio-desktop-v5.git
-   cd stremio-dekstop-v5
-   ```
-2. Update CMake Options:
-   ```cmd
-    -DCMAKE_TOOLCHAIN_FILE=C:/bin/vcpkg/scripts/buildsystems/vcpkg.cmake 
-    -DVCPKG_TARGET_TRIPLET=x64-windows-static
-   ```
-   As Oneliner:
-    ```cmd
-   -DCMAKE_TOOLCHAIN_FILE=C:\bin\vcpkg\scripts\buildsystems\vcpkg.cmake -DVCPKG_TARGET_TRIPLET=x64-windows-static
-   ```
-3. Download the `server.js` file:
-   ```cmd
-   powershell -Command Start-BitsTransfer -Source "https://s3-eu-west-1.amazonaws.com/stremio-artifacts/four/v%package_version%/server.js" -Destination server.js
-   ```
-
-> **⏳ Note:** To run the cmake project make sure to add `stremio-runtime.exe, server.js` beside the `stremio.exe`
-
----
-
-### 5️⃣ **Build / Deploying the Shell**
-
-1. Make sure to run the following in the `x64 Native Tools Command Prompt for VS 2022` or `x86 Native Tools Command Prompt for VS 2022`
-
-   2. Run the deployment script in the ``build`` folder. By default builds ``x64``
-      ```cmd
-      node deploy_windows.js --installer
-      ```
-   - For Portable (Needs ``7zip`` and ``/utils/WebviewRuntime/x64/EdgeWebView`` )
-     ```cmd
-      node deploy_windows.js --portable
-      ```
-   
-   - For x86
-     ```cmd
-     node deploy_windows.js --x86 --installer
-     ```
-   - For Portable x86 (Needs ``7zip`` and ``/utils/WebviewRuntime/x86/EdgeWebView`` )
-     ```cmd
-      node deploy_windows.js --x86 --portable
-      ```
-
-2. **Requirements**
-   - To run the deploy_window.js script successfully the following is always required:
-     1. ``libmpv-2.dll`` in ``deps/libmpv/i686`` for ``x86`` or ``deps/libmpv/x86_64`` for ``x64``
-     2. ``server.js`` and ``stremio-runtime.exe`` in ``utils/windows``
-     3. ``ffmpeg`` folder with ffmpeg and .dlls in ``utils/windows/ffmpeg``
-     4. ``anime4k``  in ``utils/mpv/anime4k/portable_config``
-     5. ``stremio-settings.ini`` as default settings in ``utils/stremio``
-     6. ```vcpkg toolchain``` in `C:/bin/vcpkg/scripts/buildsystems/vcpkg.cmake` or change the `VCPKG_CMAKE` path in the script.
-     7. ``cmake-build-release-x64`` or ``cmake-build-release-x86`` folders in project root. Run cmake once before deployment for this.
-   - For the installer
-     1. ``nsis`` in ``C:\Program Files (x86)\NSIS\makensis.exe`` or change path manually
-     2. ``nsprocess`` nsis plugin. Can be found in ``utils/window/NsProcess``. Drop the contents into your nsis install folder.
-   - For Portable
-     1. ``7zip`` in ``C:\Program Files\7-Zip\7z.exe`` or ``C:\Program Files (x86)\7-Zip\7z.exe``
-     2. ``WebView2 Runtime`` in ``utils/windows/WebviewRuntime/x64/EdgeWebView`` or ``../x86/EdgeWebView``. The Runtime can be found at ``C:\Program Files (x86)\Microsoft\EdgeWebView\Application\131.0.2903.146``. Copy the contents of this to our ``utils/windows/WebviewRuntime/x64/EdgeWebView``. For ``x86`` install ``WebView2 Runtime x86`` and do the same.
-
-
-> **⏳ Note:** This script uses common path for ``DCMAKE_TOOLCHAIN_FILE`` of vcpkg, make sure the script has the correct one. If running with ``--installer`` make sure u installed ``nsis`` with the needed ``nsprocess`` plugin at least once.
-
-3. Done. This will build the `installer` and ``dist/win`` folder.
-
-> **⏳ Note:** This will create `dist/win` with all necessary files like `node.exe`, `ffmpeg.exe`. Also make sure to have `stremio-runtime.exe, server.js` are in `utils\windows\` folder
----
-
-## 📦 Installer (Optional)
-
-1. Download and install [NSIS](https://nsis.sourceforge.io/Download).  
-   Default path: `C:\Program Files (x86)\NSIS`.
-
-2. Generate the installer:
-   ```cmd
-    FOR /F "tokens=4 delims=() " %i IN ('findstr /C:"project(stremio VERSION" CMakeLists.txt') DO @set "package_version=%~i"
-   set arch = "x64";
-   "C:\Program Files (x86)\NSIS\makensis.exe" utils\windows\installer\windows-installer.nsi
-   ```
-    - Result: `Stremio %package_version%.exe`.
-
----
-
-## 🔧 Silent Installation
-
-Run the installer with `/S` (silent mode) and configure via these options:
-
-- `/notorrentassoc`: Skip `.torrent` association.
-- `/nodesktopicon`: Skip desktop shortcut.
-
-Silent uninstall:
 ```cmd
-"%LOCALAPPDATA%\Programs\LNV\Stremio-5\Uninstall.exe" /S /keepdata
+git clone --recursive https://github.com/szka0x8/crmnl-stremio.git
 ```
 
----
+`--recursive` pulls `deps/libmpv`. If you already cloned without it, run `git submodule update --init`.
 
-✨ **Happy Building!**
+## 2. Unpack libmpv
+
+`libmpv-2.dll` is too big for git (GitHub's limit is 100 MB), so it's shipped as a rar:
+
+- Unpack `deps/libmpv/x86_64/libmpv-2.dll.rar` with 7-Zip into the same folder
+- You should end up with `deps/libmpv/x86_64/libmpv-2.dll`
+
+## 3. Build in Visual Studio
+
+1. **File → Open → Folder…** and pick the repo folder
+2. VS picks up `CMakePresets.json`. In the configuration dropdown at the top, choose **x64 Release**
+3. Wait for "CMake generation finished" in the Output window (the first time includes vcpkg)
+4. **Build → Rebuild All**
+
+The exe ends up in `out/build/x64-release/stremio.exe`.
+
+If CMake can't find the vcpkg toolchain, make sure the vcpkg component is installed in the Visual Studio Installer. The presets use `VCPKG_ROOT`, which VS sets for its own vcpkg.
+
+`src/web/crmnl.js` is compiled into the exe as a resource, so JS changes also need a rebuild.
+
+## 4. Testing a build
+
+The exe alone won't run properly: it needs libmpv, `server.js` and `portable_config` next to it. The easy way:
+
+- Install a release once
+- After each build, close Stremio and copy `out/build/x64-release/stremio.exe` over the one in `%LOCALAPPDATA%\Programs\LNV\Stremio-5`
+
+Themes, Lua scripts and the ini can be edited directly in the install's `portable_config`, no rebuild needed.
+
+## 5. Building the installer
+
+One-time NSIS setup: copy the nsProcess plugin into your NSIS folder (`C:\Program Files (x86)\NSIS`):
+
+- `utils/windows/NsProcess/Include/nsProcess.nsh` → `NSIS\Include\`
+- `utils/windows/NsProcess/Plugin/x86-unicode/nsProcess.dll` → `NSIS\Plugins\x86-unicode\`
+
+Then build **x64 Release** in VS and double-click `build/build-installer.bat`. It runs `node deploy_windows.js --installer`, which:
+
+1. Takes `out/build/x64-release/stremio.exe`
+2. Copies `libmpv-2.dll`, `stremio-runtime.exe` and ffmpeg from `utils/windows`
+3. Downloads `server.js` from the url in `version/version-details.json` and checks it against the checksum there (cached in `utils/windows/server.js`)
+4. Adds the mpv config, Anime4K shaders and default `stremio-settings.ini`
+5. Adds thumbfast from `utils/mpv/thumbfast/thumbfast.7z` (skipped without 7-Zip)
+6. Adds the crmnl defaults from `utils/crmnl/portable_config` (themes, scripts)
+7. Runs NSIS
+
+Output:
+- `dist/win-x64/`, the unpacked app (you can run it from there too)
+- `dist/Stremio <version>-x64-setup.exe`, the installer
+
+Running `node build/deploy_windows.js` without `--installer` only builds `dist/win-x64`.
+
+## Project layout
+
+| Path | What's there |
+|---|---|
+| `src/` | The shell: window, WebView2, mpv, IPC, tray, updater |
+| `src/web/crmnl.js` | Everything injected into the web UI: crmnl settings page, folders, Discord activity, key forwarding |
+| `src/utils/` | Discord IPC client, webmods/scripts handling, keybind parser, config |
+| `utils/crmnl/portable_config/` | Default themes and scripts that ship with the app |
+| `utils/windows/installer/` | NSIS script and installer images |
+| `version/` | Signed update info for the auto updater |
+| `build/` | Deploy, installer and signing scripts |

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(stremio VERSION "5.0.22")
+project(stremio VERSION "5.0.23")
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
@@ -92,6 +92,9 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 )
 
 target_compile_definitions(${PROJECT_NAME} PRIVATE DEBUG_LOG)
+
+# version only lives in project() above, installer reads it too
+target_compile_definitions(${PROJECT_NAME} PRIVATE APP_VERSION="${PROJECT_VERSION}")
 
 # Copy MPV DLL
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD

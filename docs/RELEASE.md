@@ -1,38 +1,32 @@
-# Releasing New Version
+# Releasing
 
----
+## New app version
 
-## 🚀 Quick Overview
+1. Bump the version in `CMakeLists.txt` (`project(stremio VERSION "x.y.z")`)
+2. In VS, **Rebuild All** on **x64 Release**
+3. Run `build/build-installer.bat`
+4. Install the new setup over your current install and check it works
+5. Commit and push
+6. On GitHub: **Releases → Draft a new release**, tag `vX.Y.Z`, upload `dist/Stremio X.Y.Z-x64-setup.exe`
 
-1. Bump version in ``cmakelists`` and ``APP_VERSION`` in ``main.cpp``
-2. Build new ``runtime`` and `installer`
-3. Make sure `installer` is in `/utils` and `server.js` in `/utils/windows`
-4. Run ``build/build_checksums.js`` this will generate `version.json` and `version-details.json` needed for the auto updater
-```
-node build_checksums.js <OpenSSL_Bin> <Git_Tag> <Shell_Version> <Server.js_Version>
-```
-```
-node build_checksums.js "C:\Program Files\OpenSSL-Win64\bin" "5.0.0-beta.8" "5.0.8" v4.20.11
-```
+Shell auto-updates are off (`kShellUpdates = false` in `src/updater/updater.cpp`), so people update by downloading the new setup. Running it over an existing install keeps their settings unless they choose to reset them.
 
-> **⏳Note:** Only Windows at the moment
+## New server.js
 
-5. Commit Changes
-6. Make new release with the Git tag used when running ``build_checksums.js``
+The streaming server updates itself from `version/version.json` in this repo, so no new release is needed for it.
 
-> **⏳Note:** Alternatively u can separate the version bump commit. Instead:
-> Commit - Release - Build Checksums - Commit Built Checksums
+1. Put the new `server.js` url in `version/version-details.json` and update its `checksum` (sha256 of the file)
+2. Sign: `node build/sign_update.js sign` (or double-click `build/sign.bat`)
+3. Commit and push `version/`
 
+Every install picks it up on its next start.
 
-## Chocolatey
-1. ``cd utils/chocolatey``
-2. Run and bump version in ``.nuspec`` and in `choco push`:
-```shell
- choco pack stremio.nuspec
- choco push stremio-desktop-v5.5.0.8.nupkg --source https://push.chocolatey.org/ --api-key {api-key}
-```
+Pin the url to a commit (like `.../stremio-shell-ng/<commit>/server.js`), not a branch, or the file can change under the checksum.
 
-## Scoop
-1. Run ``build-checksums.js``
-2. Commit updated ``scoop.json``
-3. Sync scoop bucket ``node sync.js`` in ``scoop`` repo
+## Signing key
+
+Updates are signed with an RSA key so nobody else can push a fake server.js.
+
+- The private key is at `%USERPROFILE%\.crmnl\update-signing.pem`. **Never commit it, and keep a backup.** If you lose it, you have to make a new key, rebuild and ship a new installer, because old installs only trust the old key
+- `node build/sign_update.js keygen` (or `build/keygen.bat`) creates a key pair once and writes the public half into `src/updater/public_key.h`
+- `.gitattributes` keeps `version/*.json` byte-exact (`-text`), so git doesn't change line endings and break the signature
