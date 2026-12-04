@@ -11,6 +11,9 @@
 #include "../utils/helpers.h"
 #include "../ui/mainwindow.h"
 #include "../utils/extensions.h"
+#include "../resource.h"
+
+static void SetupBuiltinScript();
 
 static const wchar_t* EXEC_SHELL_SCRIPT = LR"JS_CODE(
 try {
@@ -289,6 +292,7 @@ void InitWebView2(HWND hWnd)
                     g_webview->AddScriptToExecuteOnDocumentCreated(EXEC_SHELL_SCRIPT,nullptr);
                     g_webview->AddScriptToExecuteOnDocumentCreated(INJECTED_KEYDOWN_SCRIPT,nullptr);
 
+                    SetupBuiltinScript();
                     SetupWebMods();
 
                     SetupExtensions();
@@ -629,6 +633,21 @@ static void SetupExtensions()
     }
 }
 
+// crmnl.js is baked into the exe as a resource
+static void SetupBuiltinScript()
+{
+    if (!g_webview) return;
+    HRSRC res = FindResourceW(GetModuleHandleW(nullptr), MAKEINTRESOURCEW(IDR_CRMNL_JS), MAKEINTRESOURCEW(10));
+    if (!res) return;
+    HGLOBAL data = LoadResource(GetModuleHandleW(nullptr), res);
+    DWORD size = SizeofResource(GetModuleHandleW(nullptr), res);
+    if (!data || !size) return;
+    std::string js(static_cast<const char*>(LockResource(data)), size);
+    const std::wstring script = MakeInjectJsScript(L"crmnl_builtin", js);
+    g_webview->AddScriptToExecuteOnDocumentCreated(script.c_str(), nullptr);
+    std::wcout << L"[WEBMODS] builtin crmnl.js" << std::endl;
+}
+
 static void SetupWebMods()
 {
     if (!g_webview) return;
@@ -715,4 +734,4 @@ void refreshWeb(const bool refreshAll) {
     if (g_webview) {
         g_webview->Reload();
     }
-}
+}

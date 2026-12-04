@@ -68,6 +68,9 @@ set(SOURCES
 
 add_executable(${PROJECT_NAME} WIN32 ${SOURCES})
 
+# rebuild the rc when the embedded script changes
+set_source_files_properties(stremio.rc PROPERTIES OBJECT_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/src/web/crmnl.js)
+
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
         gdiplus.lib

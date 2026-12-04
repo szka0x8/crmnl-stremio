@@ -3,5 +3,6 @@
 
 #define IDR_MAINFRAME  101
 #define IDR_SPLASH_PNG 102
+#define IDR_CRMNL_JS   103
 
 #endif // RESOURCE_H

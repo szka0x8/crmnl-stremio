@@ -514,6 +514,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         if (pcds && pcds->dwData == 1 && pcds->lpData) {
             // Assuming data is a wide string containing the URL or file path
             std::wstring receivedUrl((wchar_t*)pcds->lpData, pcds->cbData / sizeof(wchar_t));
+            while (!receivedUrl.empty() && receivedUrl.back() == L'\0') receivedUrl.pop_back();
             std::wcout << L"Received URL in main instance: " << receivedUrl << std::endl;
 
             // Check if received URL is a file and exists
@@ -540,6 +541,13 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                     j["type"] = "OpenTorrent";
                     j["data"] = fileBuffer;
                     SendToJS("OpenTorrent", j);
+
+                    // upstream web format
+                    size_t slash = receivedUrl.find_last_of(L"\\/");
+                    json up;
+                    up["name"] = WStringToUtf8(slash == std::wstring::npos ? receivedUrl : receivedUrl.substr(slash + 1));
+                    up["data"] = Base64Encode(std::string(fileBuffer.begin(), fileBuffer.end()));
+                    SendToJS("open-torrent", up);
                 } else {
                     // Handle other media files
                     std::string utf8FilePath = WStringToUtf8(receivedUrl);
@@ -554,6 +562,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 j["type"] = "ReplaceLocation";
                 j["path"] = utf8Url;
                 SendToJS("ReplaceLocation", j);
+                SendToJS("open-media", utf8Url);
             } else if (receivedUrl.rfind(L"stremio://", 0) == 0) {
                 // Handle stremio:// protocol
                 std::string utf8Url = WStringToUtf8(receivedUrl);
@@ -561,12 +570,14 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 j["type"] = "AddonInstall";
                 j["path"] = utf8Url;
                 SendToJS("AddonInstall", j);
+                SendToJS("open-media", utf8Url);
             } else if (receivedUrl.rfind(L"magnet:", 0) == 0) {
                 std::string utf8Url = WStringToUtf8(receivedUrl);
                 json j;
                 j["type"] = "OpenTorrent";
                 j["magnet"] = utf8Url;
                 SendToJS("OpenTorrent", j);
+                SendToJS("open-media", utf8Url);
             } else {
                 std::wcout << L"Received URL is neither a valid file nor a stremio:// protocol." << std::endl;
             }
