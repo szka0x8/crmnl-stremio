@@ -179,37 +179,11 @@ void SetDiscordPresenceFromArgs(const std::vector<std::string>& args) {
     // Add more presence types here...
 }
 
-// upstream stremio-web discord events
+// upstream stremio-web discord events, we only answer the status
+// crmnl.js drives the actual presence via "activity" so stremio's own one is ignored
 void HandleDiscordShellEvent(const std::string& ev, const std::vector<std::string>& args) {
+    (void)args;
     if (ev == "discord-connect") {
         SendDiscordStatus();
-    } else if (ev == "discord-disconnect" || ev == "discord-clear-activity") {
-        Discord_ClearPresence();
-    } else if (ev == "discord-set-activity") {
-        if (!g_isRpcOn || args.empty()) return;
-        auto j = nlohmann::json::parse(args[0], nullptr, false);
-        if (!j.is_object()) return;
-
-        auto str = [&](const char* key) -> std::string {
-            auto it = j.find(key);
-            return it != j.end() && it->is_string() ? it->get<std::string>() : std::string();
-        };
-        auto num = [&](const char* key) -> int64_t {
-            auto it = j.find(key);
-            return it != j.end() && it->is_number() ? it->get<int64_t>() : 0;
-        };
-
-        std::string state = str("state"), details = str("details"), image = str("image");
-
-        DiscordRichPresence p{};
-        memset(&p, 0, sizeof(p));
-        p.type = DISCORD_ACTIVITY_TYPE_WATCHING;
-        p.state = state.c_str();
-        p.details = details.c_str();
-        p.startTimestamp = num("startTimestamp");
-        p.endTimestamp = num("endTimestamp");
-        p.largeImageKey = image.empty() ? "https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon.png" : image.c_str();
-        p.largeImageText = details.empty() ? "Stremio" : details.c_str();
-        Discord_UpdatePresence(&p);
     }
 }
