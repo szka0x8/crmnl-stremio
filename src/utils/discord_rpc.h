@@ -25,6 +25,7 @@ typedef struct DiscordRichPresence {
     const char* button1Url;
     const char* button2Label;
     const char* button2Url;
+    int statusDisplayType; // 0 app name, 1 state, 2 details
 } DiscordRichPresence;
 
 typedef struct DiscordUser {

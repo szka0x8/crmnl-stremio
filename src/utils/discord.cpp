@@ -29,6 +29,11 @@ void Discord_Error(int errorCode, const char* message) {
     AppendToCrashLog("[DISCORD]: Error (" + std::to_string(errorCode) + "): " + std::string(message));
 }
 
+// swap for your own app id from discord.com/developers so the card says crmnl-stremio
+static constexpr const char* kDiscordAppId = "1361448446862692492";
+static constexpr const char* kCrmnlLogo = "https://raw.githubusercontent.com/szka0x8/crmnl-stremio/webview-windows/images/crmnl-discord.png";
+static constexpr const char* kCrmnlName = "crmnl-stremio";
+
 void InitializeDiscord()
 {
     DiscordEventHandlers handlers{};
@@ -37,116 +42,88 @@ void InitializeDiscord()
     handlers.disconnected = Discord_Disconnected;
     handlers.errored = Discord_Error;
 
-    Discord_Initialize("1361448446862692492", &handlers, 1, nullptr);
+    Discord_Initialize(kDiscordAppId, &handlers, 1, nullptr);
 }
 
-// Encapsulated presence setters
+static int ToInt(const std::string& s) {
+    try { return std::stoi(s); } catch (...) { return 0; }
+}
 
-static void SetDiscordWatchingPresence(
-        const std::vector<std::string>& args
-) {
-    // expects:
-    // 0: generic "watching" identifier
-    // 1: type (movie, series)
-    // 2: title
-    // 3: season
-    // 4: episode
-    // 5: episode name
-    // 6: episode thumbnail (small image) (Optional)
-    // 7: show/movie image (large image)
-    // 8: elapsed seconds
-    // 9: duration seconds
-    // 10: isPaused ("yes" or "no") (Optional)
-    // 11: more detail button link (imdb link) (Optional)
-    // 12: watch on stremio button link (stremio link) (Optional)
-    DiscordRichPresence discordPresence{};
-    memset(&discordPresence, 0, sizeof(discordPresence));
+// args from crmnl.js:
+// 0 "watching", 1 type, 2 title, 3 season, 4 episode, 5 episode name, 6 episode thumb,
+// 7 poster, 8 elapsed, 9 duration, 10 paused, 11 imdb link, 12 share link
+static void SetDiscordWatchingPresence(const std::vector<std::string>& args) {
+    DiscordRichPresence p{};
+    memset(&p, 0, sizeof(p));
     std::string state;
 
-    discordPresence.type = DISCORD_ACTIVITY_TYPE_WATCHING;
+    const bool series = args[1] == "series" && !args[3].empty() && !args[4].empty();
+    const bool paused = args[10] == "yes";
 
-    // Common fields (required)
-    discordPresence.details = args[2].c_str(); // Title
-    discordPresence.largeImageKey = args[7].c_str();
-    discordPresence.largeImageText = args[2].c_str();
+    p.type = DISCORD_ACTIVITY_TYPE_WATCHING;
+    p.statusDisplayType = 2;
+    p.details = args[2].c_str();
+    p.largeImageKey = args[7].empty() ? kCrmnlLogo : args[7].c_str();
+    p.largeImageText = args[2].c_str();
+    p.smallImageKey = kCrmnlLogo;
+    p.smallImageText = kCrmnlName;
 
-    // Handle paused state (optional)
-    bool isPaused = (!args[10].empty() && args[10] == "yes");
-
-    if (isPaused) {
-        discordPresence.state = "Paused";
-        discordPresence.startTimestamp = 0;
-        discordPresence.endTimestamp = 0;
+    if (series) {
+        state = "S" + args[3] + " E" + args[4];
+        if (!args[5].empty()) state += " \xC2\xB7 " + args[5];
     } else {
-        std::time_t currentTime = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
-        int elapsedSeconds = std::stoi(args[8]);
-        int durationSeconds = std::stoi(args[9]);
+        state = "Movie";
+    }
+    if (paused) state = "Paused \xC2\xB7 " + state;
+    p.state = state.c_str();
 
-        discordPresence.startTimestamp = currentTime - elapsedSeconds;
-        discordPresence.endTimestamp = currentTime + (durationSeconds - elapsedSeconds);
-
-        if (args[1] == "series") {
-            // Series-specific fields
-            state = args[5] + " (S" + args[3] + "-E" + args[4] + ")";
-            discordPresence.state = state.c_str();
-
-            if (!args[6].empty()) {
-                discordPresence.smallImageKey = args[6].c_str();
-                discordPresence.smallImageText = args[5].c_str();
-            }
-        } else {
-            discordPresence.state = "Enjoying a Movie";
-        }
+    if (!paused) {
+        const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+        const int elapsed = ToInt(args[8]);
+        const int duration = ToInt(args[9]);
+        p.startTimestamp = now - elapsed;
+        if (duration > elapsed) p.endTimestamp = now + (duration - elapsed);
     }
 
-    // Buttons setup (optional)
     if (!args[11].empty()) {
-        discordPresence.button1Label = "More Details";
-        discordPresence.button1Url = args[11].c_str();
+        p.button1Label = "IMDb";
+        p.button1Url = args[11].c_str();
+    }
+    if (args.size() > 12 && !args[12].empty()) {
+        p.button2Label = "Watch on Stremio";
+        p.button2Url = args[12].c_str();
     }
 
-    if (!args[12].empty()) {
-        discordPresence.button2Label = "Watch on Stremio";
-        discordPresence.button2Url = args[12].c_str();
-    }
-
-    Discord_UpdatePresence(&discordPresence);
+    Discord_UpdatePresence(&p);
 }
 
+// 0 "meta-detail", 1 type, 2 title, 3 poster
 static void SetDiscordMetaDetailPresence(const std::vector<std::string>& args) {
-    // args structure:
-    // 0: embed type ("meta-detail")
-    // 1: type ("movie" or "series")
-    // 2: title
-    // 3: image URL
+    DiscordRichPresence p{};
+    memset(&p, 0, sizeof(p));
 
-    DiscordRichPresence discordPresence{};
-    memset(&discordPresence, 0, sizeof(discordPresence));
+    p.type = DISCORD_ACTIVITY_TYPE_WATCHING;
+    p.details = args[2].c_str();
+    p.state = args[1] == "movie" ? "Checking out a movie" : "Checking out a series";
+    p.largeImageKey = args[3].empty() ? kCrmnlLogo : args[3].c_str();
+    p.largeImageText = args[2].c_str();
+    p.smallImageKey = kCrmnlLogo;
+    p.smallImageText = kCrmnlName;
 
-    discordPresence.type = DISCORD_ACTIVITY_TYPE_WATCHING;
-    discordPresence.details = args[2].c_str(); // Title (show/movie)
-    discordPresence.largeImageKey = args[3].c_str();
-    discordPresence.largeImageText = args[2].c_str();
-
-    // Engaging state
-    discordPresence.state = args[1] == "movie"
-                            ? "Exploring a Movie"
-                            : "Exploring a Series";
-
-    Discord_UpdatePresence(&discordPresence);
+    Discord_UpdatePresence(&p);
 }
 
-static void SetDiscordDiscoverPresence(const char *const details, const char *const state) {
-    std::cout << "[DISCORD]: Setting discover Presence";
+static void SetDiscordBrowsingPresence(const char* details) {
+    DiscordRichPresence p{};
+    memset(&p, 0, sizeof(p));
 
-    DiscordRichPresence discordPresence{};
-    memset(&discordPresence, 0, sizeof(discordPresence));
-    discordPresence.type = DISCORD_ACTIVITY_TYPE_WATCHING;
-    discordPresence.state = state;
-    discordPresence.details = details;
-    discordPresence.largeImageKey = "https://raw.githubusercontent.com/Stremio/stremio-web/development/assets/images/icon.png";
-    discordPresence.largeImageText = "Stremio";
-    Discord_UpdatePresence(&discordPresence);
+    p.type = DISCORD_ACTIVITY_TYPE_WATCHING;
+    p.details = details;
+    p.state = "Browsing";
+    p.largeImageKey = kCrmnlLogo;
+    p.largeImageText = kCrmnlName;
+
+    Discord_UpdatePresence(&p);
 }
 
 void SetDiscordPresenceFromArgs(const std::vector<std::string>& args) {
@@ -160,23 +137,22 @@ void SetDiscordPresenceFromArgs(const std::vector<std::string>& args) {
     } else if (embedType == "meta-detail" && args.size() >= 4) {
         SetDiscordMetaDetailPresence(args);
     } else if (embedType == "board") {
-        SetDiscordDiscoverPresence("Resuming Favorites", "On Board");
+        SetDiscordBrowsingPresence("On the board");
     } else if (embedType == "discover") {
-        SetDiscordDiscoverPresence("Finding New Gems", "In Discover");
+        SetDiscordBrowsingPresence("Discovering something new");
     } else if (embedType == "library") {
-        SetDiscordDiscoverPresence("Revisiting Old Favorites", "In Library");
+        SetDiscordBrowsingPresence("In the library");
     } else if (embedType == "calendar") {
-        SetDiscordDiscoverPresence("Planning My Next Binge", "On Calendar");
+        SetDiscordBrowsingPresence("Checking the calendar");
     } else if (embedType == "addons") {
-        SetDiscordDiscoverPresence("Exploring Add-ons", "In Add-ons");
+        SetDiscordBrowsingPresence("Looking at addons");
     } else if (embedType == "settings") {
-        SetDiscordDiscoverPresence("Tuning Preferences", "In Settings");
+        SetDiscordBrowsingPresence("In settings");
     } else if (embedType == "search") {
-        SetDiscordDiscoverPresence("Searching for Shows & Movies", "In Search");
+        SetDiscordBrowsingPresence("Searching");
     } else if (embedType == "clear") {
         Discord_ClearPresence();
     }
-    // Add more presence types here...
 }
 
 // upstream stremio-web discord events, we only answer the status

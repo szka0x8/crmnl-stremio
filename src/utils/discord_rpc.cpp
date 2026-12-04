@@ -268,6 +268,7 @@ void Discord_UpdatePresence(const DiscordRichPresence* p) {
 
     json a = json::object();
     a["type"] = p->type;
+    if (p->statusDisplayType) a["status_display_type"] = p->statusDisplayType;
     put(a, "state", p->state);
     put(a, "details", p->details);
 

@@ -143,17 +143,8 @@ Var AssociateMagnetCheckbox
 Var AssociateMediaCheckbox
 Var AssociateTorrentCheckbox
 Var checkbox_value
-Var InstallStremioServiceCheckbox
 
 Function fin_pg_options
-    ; Install Stremio Service checkbox (top)
-    ${NSD_CreateCheckbox} 180 -100 100% 8u "Install Stremio Service"
-    Pop $InstallStremioServiceCheckbox
-    SetCtlColors $InstallStremioServiceCheckbox '0xFF0000' '0xFFFFFF'
-    ${NSD_Uncheck} $InstallStremioServiceCheckbox
-
-    ; Leave a visual gap here (e.g., 20 pixels)
-
     ${NSD_CreateCheckbox} 180 -70 100% 8u "Associate ${APP_NAME} with .torrent files"
     Pop $AssociateTorrentCheckbox
     SetCtlColors $AssociateTorrentCheckbox '0xFF0000' '0xFFFFFF'
@@ -171,25 +162,6 @@ Function fin_pg_options
 FunctionEnd
 
 Function fin_pg_leave
-    ; Check "Install Stremio Service" checkbox state
-    ${NSD_GetState} $InstallStremioServiceCheckbox $checkbox_value
-    ${If} $checkbox_value == ${BST_CHECKED}
-        SetDetailsPrint textonly
-        DetailPrint "Installing Stremio Service..."
-        SetDetailsPrint none
-        ; Extract StremioServiceSetup.exe
-        File "/oname=$PLUGINSDIR\StremioServiceSetup.exe" "..\StremioServiceSetup.exe"
-        ExecWait '"$PLUGINSDIR\StremioServiceSetup.exe" /silent' $R0
-        SetDetailsPrint textonly
-        ${If} $R0 == 0
-            DetailPrint "Stremio Service installed successfully."
-        ${Else}
-            DetailPrint "Failed to install Stremio Service (error: $R0)."
-            MessageBox MB_OK|MB_ICONEXCLAMATION "Error installing Stremio Service (error code: $R0)."
-        ${EndIf}
-        SetDetailsPrint none
-    ${EndIf}
-
     ${NSD_GetState} $AssociateTorrentCheckbox $checkbox_value
     ${If} $checkbox_value == ${BST_CHECKED}
         !insertmacro APP_ASSOCIATE "torrent" "stremio" "BitTorrent file" "$INSTDIR\stremio.exe,0" "Play with Stremio" "$INSTDIR\stremio.exe $\"%1$\""
@@ -591,15 +563,13 @@ Section ; App Files
     ; Hide details
     SetDetailsPrint None
 
-    ; *** Prompt the user whether to delete all user data ***
-    IfSilent +3
-      MessageBox MB_YESNO|MB_ICONQUESTION "Install latest portable configuration? A backup of your portable_config folder will be created if it has been modified. Continue?" IDNO SkipDataDeletion
-      Call BackupPortableConfig
-      Call RemoveAllExceptWebView2
-      Goto DataDeletionDone
-    SkipDataDeletion:
-      Call RemoveAllExceptWebView2
-    DataDeletionDone:
+    ; only ask when there's an old config, default is keep
+    ${If} ${FileExists} "$INSTDIR\portable_config\*.*"
+    ${AndIfNot} ${Silent}
+        MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Found settings from a previous install.$\r$\n$\r$\nReset them to the default config? Your current portable_config gets backed up first.$\r$\n$\r$\nNo keeps your settings." IDNO +2
+        Call BackupPortableConfig
+    ${EndIf}
+    Call RemoveAllExceptWebView2
 
     ;Set output path to InstallDir
     SetOutPath "$INSTDIR"
