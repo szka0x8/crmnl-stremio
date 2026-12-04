@@ -285,6 +285,10 @@ void HandleEvent(const std::string &ev, std::vector<std::string> &args)
         SetWebModTheme(args.empty() ? "" : args[0]);
     } else if (ev == "crmnl-set-mod") {
         if (args.size() >= 2) SetWebModEnabled(args[0], args[1] == "1");
+    } else if (ev == "crmnl-folders-get") {
+        SendToJS("crmnl-folders", LoadLibraryFolders());
+    } else if (ev == "crmnl-folders-save") {
+        if (!args.empty()) SaveLibraryFolders(args[0]);
     } else if (ev == "crmnl-set-script") {
         if (args.size() >= 2) SetMpvScriptEnabled(args[0], args[1] == "1");
     } else if (ev == "crmnl-get-keybinds") {

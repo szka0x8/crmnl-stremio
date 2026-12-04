@@ -23,4 +23,8 @@ std::vector<std::string> EnabledMpvScriptPaths();
 nlohmann::json MpvScriptsState();
 void SetMpvScriptEnabled(const std::string& id, bool enabled);
 
+// library folders, stored in portable_config/crmnl-folders.json
+nlohmann::json LoadLibraryFolders();
+void SaveLibraryFolders(const std::string& jsonText);
+
 #endif

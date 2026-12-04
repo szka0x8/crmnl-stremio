@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <regex>
 #include <set>
+#include <fstream>
 #include <sstream>
 
 #include "helpers.h"
@@ -251,4 +252,38 @@ void SetMpvScriptEnabled(const std::string& id, bool enabled) {
     if (enabled) s.erase(id);
     else s.insert(id);
     SaveDisabled(s, L"MpvScripts");
+}
+
+// library folders, portable_config/crmnl-folders.json, the page owns the format
+static fs::path FoldersFile() {
+    return fs::path(GetExeDirectory()) / L"portable_config" / L"crmnl-folders.json";
+}
+
+nlohmann::json LoadLibraryFolders() {
+    std::string text;
+    if (ReadFileUtf8(FoldersFile().wstring(), text)) {
+        auto j = nlohmann::json::parse(text, nullptr, false);
+        if (j.is_object() && j.contains("folders") && j["folders"].is_array()) return j;
+    }
+    return {{"folders", nlohmann::json::array()}};
+}
+
+void SaveLibraryFolders(const std::string& jsonText) {
+    auto j = nlohmann::json::parse(jsonText, nullptr, false);
+    if (!j.is_object() || !j.contains("folders") || !j["folders"].is_array()) return;
+    // write to a temp file first so a crash cant leave half a file
+    const fs::path file = FoldersFile();
+    fs::path tmp = file;
+    tmp += L".tmp";
+    {
+        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
+        if (!out) return;
+        out << j.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
+    }
+    std::error_code ec;
+    fs::rename(tmp, file, ec);
+    if (ec) {
+        fs::remove(file, ec);
+        fs::rename(tmp, file, ec);
+    }
 }
