@@ -103,7 +103,7 @@ static const wchar_t* INJECTED_BUTTON_SCRIPT = LR"JS(
   btn.style.bottom = '15px';
   btn.style.right = '15px';
   btn.style.zIndex = '9999';
-  btn.style.backgroundColor = '#121024'; // Purple
+  btn.style.backgroundColor = '#181818';
   btn.style.color = 'white';
   btn.style.border = 'none';
   btn.style.borderRadius = '30px';
@@ -118,19 +118,20 @@ static const wchar_t* INJECTED_BUTTON_SCRIPT = LR"JS(
 
   // Hover effect:
   btn.addEventListener('mouseenter', function() {
-    btn.style.backgroundColor = '#211e39'; // Gray
+    btn.style.backgroundColor = '#2a2a2a';
   });
   btn.addEventListener('mouseleave', function() {
-    btn.style.backgroundColor = '#121024';
+    btn.style.backgroundColor = '#181818';
   });
 
   // Create an image element for the logo
   var img = document.createElement('img');
-  img.src = 'https://stremio.zarg.me/images/stremio_symbol.png';
+  img.src = 'https://raw.githubusercontent.com/szka0x8/crmnl-stremio/webview-windows/images/crmnl-discord.png';
   img.alt = 'Logo';
   img.style.height = '24px';
   img.style.width = '24px';
   img.style.marginRight = '8px';
+  img.style.borderRadius = '6px';
 
 img.addEventListener('error', function() {
   img.style.display = 'none';
@@ -138,7 +139,7 @@ img.addEventListener('error', function() {
 
   // Create a text element
   var txt = document.createElement('span');
-  txt.textContent = 'Back to Stremio';
+  txt.textContent = 'Back to crmnlStremio';
 
   // Append the logo and text to the button
   btn.appendChild(img);
