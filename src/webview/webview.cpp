@@ -277,7 +277,11 @@ void InitWebView2(HWND hWnd)
                         #endif
                         settings->put_IsStatusBarEnabled(FALSE);
                         settings->put_AreBrowserAcceleratorKeysEnabled(FALSE);
+                        // keep the normal edge ua so stremio-web still sees windows, just tag the shell on
                         std::wstring customUA = std::wstring(L"StremioShell/") + Utf8ToWstring(APP_VERSION);
+                        wil::unique_cotaskmem_string baseUA;
+                        if(SUCCEEDED(settings->get_UserAgent(&baseUA)) && baseUA && *baseUA.get())
+                            customUA = std::wstring(baseUA.get()) + L" " + customUA;
                         settings->put_UserAgent(customUA.c_str());
                         if(!g_allowZoom) {
                             settings->put_IsZoomControlEnabled(FALSE);

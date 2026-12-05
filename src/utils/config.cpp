@@ -102,7 +102,8 @@ void LoadSettings()
         L"pause,time-pos,speed,mute,volume,aid,sid,no-sub-ass,vo,osc,"
         L"input-default-bindings,input-vo-keyboard,sub-scale,sub-pos,sub-delay,"
         L"sub-color,sub-back-color,sub-border-color,hwdec,hwdec-codecs,"
-        L"subs-with-matching-audio,subs-match-os-language,subs-fallback,subs-fallback-forced";
+        L"subs-with-matching-audio,subs-match-os-language,subs-fallback,subs-fallback-forced,"
+        L"keepaspect,panscan,sub-ass-force-margins,sub-ass-override,sub-bold";
 
     LoadMergedAllowlist(iniPath, L"MpvCommandAllowlist", kDefCmds,  g_mpvCommandAllowlist);
     LoadMergedAllowlist(iniPath, L"MpvSetPropAllowlist", kDefProps, g_mpvSetPropAllowlist);

@@ -198,6 +198,13 @@ void HandleMpvSetProp(const std::vector<std::string>& args)
         std::string val=args[1];
         if(val=="true")  val="yes";
         if(val=="false") val="no";
+        // stremio-video sends sub-delay in ms but mpv wants seconds (it reads it back *1000)
+        if(args[0]=="sub-delay"){
+            try{
+                double d=std::stod(val);
+                if(d>=20.0 || d<=-20.0) val=std::to_string(d/1000.0);
+            }catch(...){}
+        }
         mpv_set_property_string(g_mpv, args[0].c_str(), val.c_str());
     }).detach();
 }
