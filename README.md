@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/crmnl-discord.png" alt="crmnl" width="140" />
+  <img src="images/crmnl-banner.png" alt="crmnl" width="420" />
 </p>
 
 <h1 align="center">crmnlStremio</h1>
